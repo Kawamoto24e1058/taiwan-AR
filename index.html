@@ -3,93 +3,135 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#1f2a33" />
+    <meta name="theme-color" content="#f4ede2" />
+    <meta name="description" content="スマートフォンのカメラで台湾原住民族の衣装を試着できるWebアプリ / 用手機相機試穿臺灣原住民族服飾" />
     <title>衣装試着 / 服飾試穿</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <header class="topbar">
+      <span class="brand" data-i18n="brand"></span>
       <div class="lang-switch" role="group" aria-label="Language">
         <button type="button" data-lang="ja" aria-pressed="true">日本語</button>
         <button type="button" data-lang="zh-Hant" aria-pressed="false">繁體中文</button>
       </div>
     </header>
 
-    <!-- トップ -->
-    <section class="screen" data-screen="top">
-      <div class="content">
-        <h1 data-i18n="title"></h1>
-        <p class="lead" data-i18n="subtitle"></p>
-        <p class="warn" id="in-app-warning" hidden data-i18n="inAppWarning"></p>
-        <div class="card">
-          <h2 data-i18n="noticeTitle"></h2>
-          <ul>
-            <li data-i18n="notice1"></li>
-            <li data-i18n="notice2"></li>
-            <li data-i18n="notice3"></li>
-          </ul>
-          <p class="privacy" data-i18n="privacy"></p>
+    <main>
+      <!-- トップ -->
+      <section class="screen" data-screen="top">
+        <div class="content">
+          <div class="hero" aria-hidden="true">
+            <ul class="hero-costumes" id="hero-costumes"></ul>
+          </div>
+          <p class="kicker" data-i18n="kicker"></p>
+          <h1 tabindex="-1" data-i18n="title"></h1>
+          <p class="lead" data-i18n="subtitle"></p>
+          <p class="warn" id="in-app-warning" hidden data-i18n="inAppWarning"></p>
+          <button type="button" class="primary big" id="btn-start" data-i18n="start"></button>
+          <p class="privacy">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" /><rect x="4.5" y="10" width="15" height="11" rx="2" /></svg>
+            <span data-i18n="privacy"></span>
+          </p>
+          <details class="notice">
+            <summary data-i18n="noticeTitle"></summary>
+            <ul>
+              <li data-i18n="notice1"></li>
+              <li data-i18n="notice2"></li>
+              <li data-i18n="notice3"></li>
+            </ul>
+          </details>
         </div>
-        <button type="button" class="primary big" id="btn-start" data-i18n="start"></button>
-      </div>
-    </section>
+      </section>
 
-    <!-- 衣装選択 -->
-    <section class="screen" data-screen="select" hidden>
-      <div class="content">
-        <h2 data-i18n="chooseCostume"></h2>
-        <ul class="costume-list" id="costume-list"></ul>
-        <button type="button" class="ghost" data-go="top" data-i18n="back"></button>
-      </div>
-    </section>
-
-    <!-- カメラ -->
-    <section class="screen camera-screen" data-screen="camera" hidden>
-      <div class="stage mirror" id="stage">
-        <video id="video" playsinline muted autoplay></video>
-        <canvas id="photo-view" hidden></canvas>
-        <canvas id="costume-canvas" width="1080" height="1620"></canvas>
-        <svg class="guide" id="guide" viewBox="0 0 1080 1620" preserveAspectRatio="none" aria-hidden="true">
-          <ellipse id="guide-ellipse" cx="540" cy="520" rx="170" ry="220" />
-        </svg>
-        <p class="status" id="camera-status" data-i18n="cameraStarting"></p>
-      </div>
-      <p class="hint" id="camera-hint" data-i18n="alignHint"></p>
-      <div class="controls">
-        <button type="button" class="ghost" data-go="select" data-i18n="back"></button>
-        <button type="button" class="shutter" id="btn-shoot" aria-label="shoot"><span data-i18n="shoot"></span></button>
-        <button type="button" class="ghost flip" id="btn-flip" data-i18n="switchCamera"></button>
-      </div>
-    </section>
-
-    <!-- カメラエラー -->
-    <section class="screen" data-screen="camera-error" hidden>
-      <div class="content">
-        <h2 data-i18n="cameraErrorTitle"></h2>
-        <p id="camera-error-message"></p>
-        <button type="button" class="primary" id="btn-retry" data-i18n="retry"></button>
-        <p class="small" data-i18n="photoAlt"></p>
-        <button type="button" class="primary" data-photo data-i18n="photoTry"></button>
-        <button type="button" class="ghost" data-go="select" data-i18n="back"></button>
-      </div>
-    </section>
-
-    <!-- 結果 -->
-    <section class="screen" data-screen="result" hidden>
-      <div class="content">
-        <h2 data-i18n="resultTitle"></h2>
-        <img id="result-image" class="result-image" alt="" />
-        <p class="small" data-i18n="longPressHint"></p>
-        <div class="row">
-          <button type="button" class="primary" id="btn-share" data-i18n="share"></button>
-          <button type="button" class="primary" id="btn-save" data-i18n="save"></button>
+      <!-- 衣装選択 -->
+      <section class="screen" data-screen="select" hidden>
+        <div class="content">
+          <p class="kicker" data-i18n="kicker"></p>
+          <h2 tabindex="-1" data-i18n="chooseCostume"></h2>
+          <p class="lead" data-i18n="chooseLead"></p>
+          <ul class="costume-list" id="costume-list"></ul>
+          <button type="button" class="text-button" data-go="top">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            <span data-i18n="back"></span>
+          </button>
         </div>
-        <div class="row">
-          <button type="button" class="ghost" id="btn-retake" data-i18n="retake"></button>
-          <button type="button" class="ghost" data-go="select" data-i18n="otherCostume"></button>
+      </section>
+
+      <!-- カメラ -->
+      <section class="screen camera-screen" data-screen="camera" hidden>
+        <h2 class="visually-hidden" tabindex="-1" data-i18n="shoot"></h2>
+        <div class="stage mirror" id="stage">
+          <video id="video" playsinline muted autoplay></video>
+          <canvas id="photo-view" hidden></canvas>
+          <canvas id="costume-canvas" width="1080" height="1620"></canvas>
+          <svg class="guide" id="guide" viewBox="0 0 1080 1620" preserveAspectRatio="none" aria-hidden="true">
+            <ellipse id="guide-ellipse" cx="540" cy="520" rx="170" ry="220" />
+          </svg>
+          <p class="status" id="camera-status" data-i18n="cameraStarting"></p>
+          <p class="hint" id="camera-hint" role="status" data-i18n="alignHint"></p>
         </div>
-      </div>
-    </section>
+        <div class="controls">
+          <button type="button" class="round-button" data-go="select">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            <span data-i18n="back"></span>
+          </button>
+          <button type="button" class="shutter" id="btn-shoot"><span class="visually-hidden" data-i18n="shoot"></span></button>
+          <button type="button" class="round-button" id="btn-flip">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><path d="M9.5 13.5a2.5 2.5 0 0 1 4.3-1.8M14.5 13.5a2.5 2.5 0 0 1-4.3 1.8" /><path d="M13.8 10.5v1.4h-1.4M10.2 16.5v-1.4h1.4" /></svg>
+            <span data-i18n="switchCamera"></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- カメラエラー -->
+      <section class="screen" data-screen="camera-error" hidden>
+        <div class="content">
+          <div class="error-mark" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /><path d="M3 3l18 18" /></svg>
+          </div>
+          <h2 tabindex="-1" data-i18n="cameraErrorTitle"></h2>
+          <p id="camera-error-message"></p>
+          <button type="button" class="primary" id="btn-retry" data-i18n="retry"></button>
+          <div class="card alt">
+            <p data-i18n="photoAlt"></p>
+            <button type="button" class="secondary" data-photo>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M20.5 16l-5-5-8 8" /></svg>
+              <span data-i18n="photoTry"></span>
+            </button>
+          </div>
+          <button type="button" class="text-button" data-go="select">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            <span data-i18n="back"></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 結果 -->
+      <section class="screen" data-screen="result" hidden>
+        <div class="content">
+          <h2 tabindex="-1" data-i18n="resultTitle"></h2>
+          <figure class="print">
+            <img id="result-image" class="result-image" alt="" />
+          </figure>
+          <p class="small" data-i18n="longPressHint"></p>
+          <div class="row">
+            <button type="button" class="primary" id="btn-share">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5" /><path d="M5 12v8h14v-8" /></svg>
+              <span data-i18n="share"></span>
+            </button>
+            <button type="button" class="primary" id="btn-save">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5" /><path d="M5 20h14" /></svg>
+              <span data-i18n="save"></span>
+            </button>
+          </div>
+          <div class="row">
+            <button type="button" class="secondary" id="btn-retake" data-i18n="retake"></button>
+            <button type="button" class="secondary" data-go="select" data-i18n="otherCostume"></button>
+          </div>
+        </div>
+      </section>
+    </main>
 
     <input type="file" id="photo-input" accept="image/*" hidden />
     <script type="module" src="/src/main.ts"></script>

@@ -1,6 +1,6 @@
 {
   "title": "來試穿臺灣原住民族服飾吧",
-  "subtitle": "用手機相機，拍一張傳統服飾的人形立牌照片",
+  "subtitle": "只要出現在手機相機畫面中，傳統服飾就會配合你的身體穿上。可以拍照儲存、分享。",
   "start": "開始",
   "langLabel": "語言",
   "privacy": "相機畫面與拍攝的照片只會在此裝置上處理（包含偵測臉部位置）。不會傳送或儲存到伺服器。",
@@ -9,7 +9,7 @@
   "notice2": "接下來會要求使用相機的權限，請選擇「允許」。",
   "notice3": "建議使用 Safari（iPhone）或 Chrome（Android）。",
   "inAppWarning": "在應用程式內建瀏覽器中可能無法使用相機。請從右上角選單選擇「以 Safari／瀏覽器開啟」。",
-  "chooseCostume": "請選擇服飾",
+  "chooseCostume": "選擇服飾",
   "back": "返回",
   "alignHint": "對準臉部，服飾就會自動穿上",
   "shoot": "拍攝",
@@ -34,5 +34,8 @@
   "photoTry": "用照片試穿",
   "photoAlt": "無法使用相機時，可以拍照或選擇照片試穿。",
   "photoAdjust": "找不到臉部。請用手指移動服飾，並用兩指調整大小",
-  "photoAdjustOk": "若有偏移，可用手指移動、用兩指調整大小"
+  "photoAdjustOk": "若有偏移，可用手指移動、用兩指調整大小",
+  "kicker": "TRADITIONAL DRESS TRY-ON",
+  "chooseLead": "請選擇想試穿的服飾。",
+  "brand": "服飾試穿"
 }

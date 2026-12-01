@@ -37,6 +37,8 @@ export interface Costume {
   image: string;
   name: Record<Lang, string>;
   description: Record<Lang, string> | null;
+  /** 名前の横に出す小さな札（例: 監修前） */
+  badge?: Record<Lang, string> | null;
   /** 手動（顔はめパネル）モードで表示するガイドの楕円 */
   hole: Hole;
   /** 指定があれば顔追従する */

@@ -5,8 +5,12 @@
       "id": "costume-1",
       "image": "costumes/costume1.webp",
       "name": {
-        "ja": "衣装1（下絵・監修前）",
-        "zh-Hant": "服裝1（草稿・待審閱）"
+        "ja": "衣装1",
+        "zh-Hant": "服裝1"
+      },
+      "badge": {
+        "ja": "下絵・監修前",
+        "zh-Hant": "草稿・待審閱"
       },
       "description": null,
       "hole": {
@@ -102,8 +106,12 @@
       "id": "costume-2",
       "image": "costumes/costume2.webp",
       "name": {
-        "ja": "衣装2（下絵・監修前）",
-        "zh-Hant": "服裝2（草稿・待審閱）"
+        "ja": "衣装2",
+        "zh-Hant": "服裝2"
+      },
+      "badge": {
+        "ja": "下絵・監修前",
+        "zh-Hant": "草稿・待審閱"
       },
       "description": null,
       "hole": {
@@ -215,8 +223,12 @@
       "id": "costume-3",
       "image": "costumes/costume3.webp",
       "name": {
-        "ja": "衣装3（下絵・監修前）",
-        "zh-Hant": "服裝3（草稿・待審閱）"
+        "ja": "衣装3",
+        "zh-Hant": "服裝3"
+      },
+      "badge": {
+        "ja": "下絵・監修前",
+        "zh-Hant": "草稿・待審閱"
       },
       "description": null,
       "hole": {

@@ -65,16 +65,35 @@ function frameSource(): FrameSource | null {
 /** 前面カメラだけ鏡のように左右反転する（写真は反転しない） */
 const isMirrored = () => !photo && facing === 'user';
 
-function show(screen: Screen): void {
-  currentScreen = screen;
-  document.querySelectorAll<HTMLElement>('[data-screen]').forEach((el) => {
-    el.hidden = el.dataset.screen !== screen;
-  });
+const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
+/** 画面を切り替える。対応ブラウザではフェードし、切り替え後は見出しにフォーカスを移す */
+function show(screen: Screen, animate = true): void {
+  const update = () => {
+    currentScreen = screen;
+    document.querySelectorAll<HTMLElement>('[data-screen]').forEach((el) => {
+      el.hidden = el.dataset.screen !== screen;
+    });
+    // 撮影画面は暗い背景なので、ブラウザのバーの色も合わせる
+    themeColor?.setAttribute('content', screen === 'camera' ? '#1c1915' : '#f4ede2');
+    window.scrollTo(0, 0);
+  };
   if (screen !== 'camera') {
     stopCamera();
     cancelAnimationFrame(loopId);
   }
-  window.scrollTo(0, 0);
+  const focusHeading = () =>
+    document.querySelector<HTMLElement>(`[data-screen="${screen}"] h1, [data-screen="${screen}"] h2`)?.focus({ preventScroll: true });
+  if (!animate || !document.startViewTransition || screen === currentScreen) {
+    update();
+    // 最初の表示ではフォーカスを動かさない（画面を切り替えたときだけ見出しに移す）
+    if (animate) focusHeading();
+    return;
+  }
+  // 続けて切り替えると前のアニメーションは打ち切られる（画面の更新自体は行われる）ので、その通知は無視する
+  const vt = document.startViewTransition(update);
+  vt.ready.catch(() => undefined);
+  vt.finished.catch(() => undefined).finally(focusHeading);
 }
 
 /** 衣装を表示するか（顔を検出している間だけ表示する） */
@@ -117,13 +136,23 @@ function renderCostumeList(): void {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'costume-item';
+      const thumb = document.createElement('span');
+      thumb.className = 'thumb';
       const img = document.createElement('img');
       img.src = `${import.meta.env.BASE_URL}${c.image}`;
       img.alt = '';
-      img.loading = 'lazy';
+      img.decoding = 'async';
+      thumb.append(img);
       const name = document.createElement('span');
+      name.className = 'name';
       name.textContent = c.name[getLang()];
-      btn.append(img, name);
+      btn.append(thumb, name);
+      if (c.badge) {
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = c.badge[getLang()];
+        btn.append(badge);
+      }
       if (c.description) {
         const desc = document.createElement('small');
         desc.textContent = c.description[getLang()];
@@ -131,6 +160,21 @@ function renderCostumeList(): void {
       }
       btn.addEventListener('click', () => openCamera(c));
       li.append(btn);
+      return li;
+    }),
+  );
+}
+
+/** トップ画面に衣装を並べる（装飾なので読み上げ対象外） */
+function renderHero(): void {
+  $<HTMLUListElement>('#hero-costumes').replaceChildren(
+    ...costumes.slice(0, 3).map((c) => {
+      const li = document.createElement('li');
+      const img = document.createElement('img');
+      img.src = `${import.meta.env.BASE_URL}${c.image}`;
+      img.alt = '';
+      img.decoding = 'async';
+      li.append(img);
       return li;
     }),
   );
@@ -431,7 +475,7 @@ async function init(): Promise<void> {
   applyTranslations();
   // 先にトップを表示する（衣装データの読み込みを待ってから表示すると、
   // 回線が遅いときに「はじめる」を押した後でトップへ戻されてしまう）
-  show('top');
+  show('top', false);
   await loadCostumeData();
 }
 
@@ -441,6 +485,7 @@ async function loadCostumeData(): Promise<void> {
     try {
       costumes = await loadCostumes();
       renderCostumeList();
+      renderHero();
       // 衣装画像を先読みしておく（会場Wi-Fiが混んでいても撮影時に待たせないため）
       costumes.forEach((c) => void loadImage(c.image).catch(() => undefined));
       return;
