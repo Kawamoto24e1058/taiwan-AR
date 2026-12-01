@@ -23,7 +23,7 @@
         "cx": 539,
         "cy": 345,
         "width": 141,
-        "fitScale": 1.1,
+        "fitScale": 1.25,
         "offsetY": 0
       },
       "published": true,
@@ -125,7 +125,7 @@
         "cx": 538,
         "cy": 150,
         "width": 163,
-        "fitScale": 1.1,
+        "fitScale": 1.25,
         "offsetY": 0
       },
       "rig": {
@@ -242,7 +242,7 @@
         "cx": 534,
         "cy": 190,
         "width": 142,
-        "fitScale": 1.1,
+        "fitScale": 1.25,
         "offsetY": 0
       },
       "rig": {

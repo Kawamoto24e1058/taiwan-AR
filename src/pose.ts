@@ -131,5 +131,10 @@ export function mainPerson(poses: PoseLandmark[][], vw: number, vh: number) {
   // 顔の中心は目と口の中間あたり。骨格には口が無いので、鼻から少し下げる
   const cx = ((l.x + r.x) / 2) * vw * 0.4 + nose.x * vw * 0.6;
   const cy = nose.y * vh + w * 0.08;
-  return { face: { cx, cy, w, angle: Math.atan2(dy, dx) } };
+  // 頭全体（髪・帽子を含む）の目安: 両耳の中点と間隔。斜めを向くと顔の中心より頭の中心が後ろ側にずれる
+  const head =
+    ea.visibility > 0.2 && eb.visibility > 0.2
+      ? { cx: ((ea.x + eb.x) / 2) * vw, w: Math.hypot((ea.x - eb.x) * vw, (ea.y - eb.y) * vh) }
+      : null;
+  return { face: { cx, cy, w, angle: Math.atan2(dy, dx) }, head };
 }

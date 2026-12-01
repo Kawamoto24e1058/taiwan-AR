@@ -36,6 +36,8 @@ const photoInput = $<HTMLInputElement>('#photo-input');
 
 /** 顔を見失ってから「顔を映してください」を出すまでの時間 */
 const LOST_FACE_MS = 800;
+/** 斜めを向いたとき、頭飾りを顔の中心から頭（両耳）の中心へ寄せる割合 */
+const HEAD_CENTER_PULL = 0.3;
 /** 追従の滑らかさ（0〜1、大きいほど機敏・小さいほど揺れにくい） */
 const SMOOTHING = 0.35;
 
@@ -283,6 +285,12 @@ function tick(): void {
   const now = performance.now();
   if (detected) {
     const face = videoFaceToStage(detected, src.width, src.height, isMirrored());
+    // 頭飾りを頭全体（髪・帽子を含む）に合わせる: 耳の間隔で大きさを補い、斜め向きでは頭の中心へ少し寄せる
+    if (hint?.head) {
+      const h = videoFaceToStage({ cx: hint.head.cx, cy: detected.cy, w: hint.head.w, angle: 0 }, src.width, src.height, isMirrored());
+      face.w = Math.max(face.w, h.w);
+      face.cx += (h.cx - face.cx) * HEAD_CENTER_PULL;
+    }
     const head = trackedTransform(selected, face);
     if (head) {
       // 骨格が使えれば、顔に最も近い人の骨格に合わせて部品ごとに動かす

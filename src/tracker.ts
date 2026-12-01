@@ -129,6 +129,8 @@ function refine(src: FrameSource, rough: VideoFace): VideoFace | null {
 export interface HeadHint {
   /** 骨格の目の位置から求めた顔（精密な検出に失敗したときに使う） */
   face: VideoFace;
+  /** 両耳から求めた頭全体の中心（横位置）と幅。耳が見えなければ null */
+  head: { cx: number; w: number } | null;
 }
 
 /**

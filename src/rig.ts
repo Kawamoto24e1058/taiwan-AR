@@ -9,12 +9,12 @@ type Pt = { x: number; y: number };
 
 /** 関節をこの確からしさ以上で、画面内に映っているときだけ使う */
 const MIN_VISIBILITY = 0.5;
-/** 体の横の大きさが、顔から求めた大きさに対してこの範囲を超えないようにする（誤検出対策） */
-const BODY_SCALE_CLAMP = [0.8, 2.4] as const;
+/** 体の横の大きさを、頭飾りの大きさに対してこの範囲に収める（下限: 斜め向きで肩幅が縮んでも小さくしない。上限: 誤検出対策） */
+const BODY_SCALE_CLAMP = [1.0, 2.4] as const;
 /** 縦の倍率は横の倍率のこの範囲に収める（伸ばしすぎると模様がゆがむため） */
 const STRETCH_CLAMP = [0.9, 1.4] as const;
 /** 体の線より少し大きめに着せる倍率の既定値（はみ出し防止） */
-const DEFAULT_BODY_FIT = 1.2;
+const DEFAULT_BODY_FIT = 1.35;
 /** 骨格が使えないとき、体の部分を顔に対してどれだけ大きくするか（マネキンは頭が大きい比率のため） */
 const DEFAULT_FACE_BODY_SCALE = 1.3;
 
