@@ -103,8 +103,8 @@ document.querySelectorAll<HTMLButtonElement>('[data-go]').forEach((btn) => {
 });
 
 $('#btn-start').addEventListener('click', () => {
-  // 顔検出の準備（約3MB）はここで裏読みを始めておく
-  void initTracker();
+  // 顔検出（約3MB）と骨格検出（約5MB）は、衣装を選んでカメラを許可するまでの間に裏で読み込む
+  void initTracker().then((ok) => ok && void initPose());
   show('select');
 });
 
@@ -466,3 +466,10 @@ async function loadCostumeData(): Promise<void> {
 }
 
 void init();
+
+// 2回目以降や通信が途切れたときに備えて、WASM・モデル・衣装画像を端末にキャッシュする（本番のみ）
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
+  });
+}
