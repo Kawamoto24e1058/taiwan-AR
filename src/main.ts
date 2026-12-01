@@ -8,6 +8,8 @@ import { detectFace, initTracker, isTrackerReady, type FrameSource } from './tra
 import { defaultTransform, STAGE_H, STAGE_W, trackedTransform, videoFaceToStage } from './geometry';
 import { detectPoses, initPose, isPoseReady, mainPerson, poseCostMs } from './pose';
 import { adjustBones, drawCostume, lerpBones, pickPose, rigTransforms, uniform, type Bone, type BoneTransforms } from './rig';
+import { CostumeRenderer } from './renderer';
+import { lerpWarp, torsoWarp, type WarpSpec } from './warp';
 
 type Screen = 'top' | 'select' | 'camera' | 'camera-error' | 'result';
 
@@ -17,6 +19,10 @@ const stage = $<HTMLDivElement>('#stage');
 const video = $<HTMLVideoElement>('#video');
 const overlay = $<HTMLCanvasElement>('#costume-canvas');
 const overlayCtx = overlay.getContext('2d')!;
+/** 体幹を曲げて描く WebGL の描画（使えない端末では null → 2D で描く） */
+const glCanvas = $<HTMLCanvasElement>('#costume-gl');
+const renderer = CostumeRenderer.create(glCanvas, STAGE_W, STAGE_H);
+if (!renderer) glCanvas.hidden = true;
 const guide = $<SVGSVGElement>('#guide');
 const guideEllipse = $<SVGEllipseElement>('#guide-ellipse');
 const cameraStatus = $<HTMLParagraphElement>('#camera-status');
@@ -37,8 +43,12 @@ let costumes: Costume[] = [];
 let selected: Costume | null = null;
 let facing: Facing = 'user';
 let current: BoneTransforms = uniform({ k: 1, rot: 0, tx: 0, ty: 0 });
+/** 体幹の曲げ（制御点）。曲げない衣装・腰が映っていないときは null */
+let warp: WarpSpec | null = null;
 /** ?debug 付きで開くと、検出した関節を描く（実機での調整用） */
 const DEBUG = new URLSearchParams(location.search).has('debug');
+/** ?nowarp 付きで開くと体幹を曲げない（見比べ用） */
+const NOWARP = new URLSearchParams(location.search).has('nowarp');
 let debugPose: ((i: number) => { x: number; y: number } | null) | null = null;
 /** 選択中の衣装の部品画像（下から描く順） */
 let parts: { bone: Bone; img: HTMLImageElement }[] = [];
@@ -99,6 +109,7 @@ function show(screen: Screen, animate = true): void {
 /** 衣装を表示するか（顔を検出している間だけ表示する） */
 function setCostumeVisible(visible: boolean): void {
   overlay.classList.toggle('hidden', !visible);
+  glCanvas.classList.toggle('hidden', !visible);
   shootBtn.disabled = !visible;
 }
 
@@ -210,11 +221,35 @@ function drawDebug(get: (i: number) => { x: number; y: number } | null): void {
   }
 }
 
+/** 写真モードの手動調整を制御点にも反映する */
+function adjustedWarp(w: WarpSpec | null): WarpSpec | null {
+  if (!w || (adjust.dx === 0 && adjust.dy === 0 && adjust.s === 1)) return w;
+  const cx = STAGE_W / 2;
+  const cy = STAGE_H / 2;
+  const f = (p: { x: number; y: number }) => ({ x: adjust.s * (p.x - cx) + cx + adjust.dx, y: adjust.s * (p.y - cy) + cy + adjust.dy });
+  return { src: w.src.map(f), dst: w.dst.map(f) };
+}
+
+/** 衣装を描く（WebGL が使えれば体幹を曲げて描く） */
+function drawCostumeTo(ctx: CanvasRenderingContext2D, bones: BoneTransforms, w: WarpSpec | null): void {
+  if (renderer) {
+    renderer.render(bones, w);
+    ctx.drawImage(glCanvas, 0, 0, STAGE_W, STAGE_H);
+  } else {
+    drawCostume(ctx, parts, bones, STAGE_W, STAGE_H);
+  }
+}
+
 function applyTransform(raw: BoneTransforms): void {
   const bones = adjustBones(raw, adjust.dx, adjust.dy, adjust.s, STAGE_W / 2, STAGE_H / 2);
   overlayCtx.clearRect(0, 0, STAGE_W, STAGE_H);
-  drawCostume(overlayCtx, parts, bones, STAGE_W, STAGE_H);
+  if (renderer) renderer.render(bones, adjustedWarp(warp));
+  else drawCostume(overlayCtx, parts, bones, STAGE_W, STAGE_H);
   if (DEBUG && debugPose) drawDebug(debugPose);
+  if (DEBUG && warp) {
+    overlayCtx.fillStyle = '#ffd600';
+    for (const p of adjustedWarp(warp)!.dst) overlayCtx.fillRect(p.x - 9, p.y - 9, 18, 18);
+  }
   const tr = bones.head;
   if (selected) {
     const h = selected.hole;
@@ -264,7 +299,11 @@ function tick(): void {
       }
       const target = rigTransforms(selected, head, pose);
       // 見失った直後（と写真）は飛びつかせ、追従中は滑らかに
-      current = photo || now - lastFaceAt > LOST_FACE_MS ? target : lerpBones(current, target, SMOOTHING);
+      const jump = !!photo || now - lastFaceAt > LOST_FACE_MS;
+      current = jump ? target : lerpBones(current, target, SMOOTHING);
+      // 体幹の曲げは、補間後の胴体の位置を基準に求める
+      const targetWarp = NOWARP ? null : torsoWarp(selected, current.torso, pose);
+      warp = jump ? targetWarp : lerpWarp(warp, targetWarp, SMOOTHING);
       applyTransform(current);
     }
     lastFaceAt = now;
@@ -274,6 +313,7 @@ function tick(): void {
     // 写真で顔が見つからないときは、既定の位置に出して指で合わせてもらう
     if (lastFaceAt === 0 && (!selected.rig || isPoseReady())) {
       current = rigTransforms(selected, defaultTransform(selected, 'environment'), null);
+      warp = null;
       applyTransform(current);
       setCostumeVisible(true);
       setHint('photoAdjust');
@@ -299,9 +339,14 @@ async function openCamera(costume: Costume): Promise<void> {
   setPhotoMode(false);
   selected = costume;
   parts = [];
+  warp = null;
   overlayCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+  renderer?.setParts([]);
+  renderer?.clear();
   const partsReady = loadParts(costume).then((p) => {
-    if (selected === costume) parts = p;
+    if (selected !== costume) return;
+    parts = p;
+    renderer?.setParts(p);
   });
   stage.classList.toggle('mirror', isMirrored());
   cameraStatus.hidden = false;
@@ -359,6 +404,8 @@ async function openPhoto(file: File): Promise<void> {
   cameraStatus.hidden = true;
   show('camera');
   parts = await loadParts(costume);
+  renderer?.setParts(parts);
+  warp = null;
   lastFaceAt = 0;
   setCostumeVisible(false);
   setHint('preparing');
@@ -429,7 +476,8 @@ $('#btn-shoot').addEventListener('click', async () => {
   const src = frameSource();
   if (!selected || !src || shootBtn.disabled) return;
   const bones = adjustBones(current, adjust.dx, adjust.dy, adjust.s, STAGE_W / 2, STAGE_H / 2);
-  const canvas = composeFrame(src, parts, { mirror: isMirrored(), bones });
+  const w = adjustedWarp(warp);
+  const canvas = composeFrame(src, isMirrored(), (ctx) => drawCostumeTo(ctx, bones, w));
   const blob = await canvasToBlob(canvas);
   resultFile = toFile(blob);
   if (resultUrl) URL.revokeObjectURL(resultUrl);

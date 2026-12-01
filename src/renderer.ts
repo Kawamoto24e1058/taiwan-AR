@@ -1,0 +1,167 @@
+import { applyTransform } from './geometry';
+import type { Bone, BoneTransforms } from './rig';
+import { mlsRigid, type WarpSpec } from './warp';
+
+/**
+ * 衣装を WebGL で描く。体幹は網目（メッシュ）に分けて MLS で曲げ、他の部品は板のまま置く。
+ * WebGL が使えない端末では create() が null を返すので、呼び出し側は Canvas 2D で描く。
+ */
+const GRID_X = 30;
+const GRID_Y = 45;
+
+const VS = `
+attribute vec2 aPos;
+attribute vec2 aUV;
+uniform vec2 uSize;
+varying vec2 vUV;
+void main() {
+  vec2 c = aPos / uSize * 2.0 - 1.0;
+  gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
+  vUV = aUV;
+}`;
+const FS = `
+precision mediump float;
+uniform sampler2D uTex;
+varying vec2 vUV;
+void main() { gl_FragColor = texture2D(uTex, vUV); }`;
+
+interface GLPart {
+  bone: Bone;
+  tex: WebGLTexture;
+}
+
+export class CostumeRenderer {
+  private gl: WebGLRenderingContext;
+  private prog: WebGLProgram;
+  private posBuf: WebGLBuffer;
+  private uvBuf: WebGLBuffer;
+  private idxBuf: WebGLBuffer;
+  private parts: GLPart[] = [];
+  private texCache = new WeakMap<HTMLImageElement, WebGLTexture>();
+  private gridUV: Float32Array;
+  private gridIdx: Uint16Array;
+  private quadIdx = new Uint16Array([0, 1, 2, 2, 1, 3]);
+  private quadUV = new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]);
+
+  private constructor(
+    readonly canvas: HTMLCanvasElement,
+    gl: WebGLRenderingContext,
+    private w: number,
+    private h: number,
+  ) {
+    this.gl = gl;
+    const sh = (type: number, src: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader');
+      return s;
+    };
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link');
+    this.prog = prog;
+    this.posBuf = gl.createBuffer()!;
+    this.uvBuf = gl.createBuffer()!;
+    this.idxBuf = gl.createBuffer()!;
+
+    // 網目の UV と三角形（共通）
+    const uv: number[] = [];
+    for (let y = 0; y <= GRID_Y; y++) for (let x = 0; x <= GRID_X; x++) uv.push(x / GRID_X, y / GRID_Y);
+    this.gridUV = new Float32Array(uv);
+    const idx: number[] = [];
+    for (let y = 0; y < GRID_Y; y++)
+      for (let x = 0; x < GRID_X; x++) {
+        const a = y * (GRID_X + 1) + x;
+        idx.push(a, a + 1, a + GRID_X + 1, a + GRID_X + 1, a + 1, a + GRID_X + 2);
+      }
+    this.gridIdx = new Uint16Array(idx);
+
+    gl.useProgram(prog);
+    gl.uniform2f(gl.getUniformLocation(prog, 'uSize'), w, h);
+    gl.enable(gl.BLEND);
+    // 乗算済みアルファで合成（縁がにじまないように）
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  }
+
+  static create(canvas: HTMLCanvasElement, w: number, h: number): CostumeRenderer | null {
+    try {
+      const gl = canvas.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: true });
+      if (!gl) return null;
+      return new CostumeRenderer(canvas, gl, w, h);
+    } catch (e) {
+      console.warn('WebGL renderer unavailable', e);
+      return null;
+    }
+  }
+
+  setParts(parts: { bone: Bone; img: HTMLImageElement }[]): void {
+    const gl = this.gl;
+    this.parts = parts.map((p) => {
+      let tex = this.texCache.get(p.img);
+      if (!tex) {
+        tex = gl.createTexture()!;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, p.img);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        this.texCache.set(p.img, tex);
+      }
+      return { bone: p.bone, tex };
+    });
+  }
+
+  clear(): void {
+    const gl = this.gl;
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+
+  /** 部品を下から順に描く。warp があれば体幹を曲げる */
+  render(bones: BoneTransforms, warp: WarpSpec | null): void {
+    const gl = this.gl;
+    this.clear();
+    const aPos = gl.getAttribLocation(this.prog, 'aPos');
+    const aUV = gl.getAttribLocation(this.prog, 'aUV');
+    for (const part of this.parts) {
+      const t = bones[part.bone];
+      let pos: Float32Array;
+      let uv: Float32Array;
+      let idx: Uint16Array;
+      if (part.bone === 'torso' && warp) {
+        pos = new Float32Array(this.gridUV.length);
+        for (let i = 0; i < this.gridUV.length; i += 2) {
+          const s = applyTransform(t, this.gridUV[i] * this.w, this.gridUV[i + 1] * this.h);
+          const d = mlsRigid(s.x, s.y, warp.src, warp.dst);
+          pos[i] = d.x;
+          pos[i + 1] = d.y;
+        }
+        uv = this.gridUV;
+        idx = this.gridIdx;
+      } else {
+        const c = [applyTransform(t, 0, 0), applyTransform(t, this.w, 0), applyTransform(t, 0, this.h), applyTransform(t, this.w, this.h)];
+        pos = new Float32Array(c.flatMap((p) => [p.x, p.y]));
+        uv = this.quadUV;
+        idx = this.quadIdx;
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.posBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, uv, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(aUV);
+      gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.idxBuf);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.DYNAMIC_DRAW);
+      gl.bindTexture(gl.TEXTURE_2D, part.tex);
+      gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+    }
+  }
+}

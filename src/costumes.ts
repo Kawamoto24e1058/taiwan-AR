@@ -24,7 +24,9 @@ export interface CostumeRig {
     Partial<Record<'wristL' | 'wristR' | 'hipL' | 'hipR', [number, number]>>;
   /** 襟の上端（顔の穴より上に来ないようにする基準。省略時は顔の穴の下端） */
   neck?: [number, number];
-  /** 体の線に対して衣装をどれだけ大きめにするか（既定 1.15） */
+  /** true なら体幹（上衣・スカート）を体の曲がりに合わせて変形する（WebGL が使える端末のみ） */
+  warp?: boolean;
+  /** 体の線に対して衣装をどれだけ大きめにするか（既定 1.2） */
   bodyFit?: number;
   /** 骨格が使えないとき、体の部分を顔に対してどれだけ大きくするか（既定 1.3） */
   faceBodyScale?: number;

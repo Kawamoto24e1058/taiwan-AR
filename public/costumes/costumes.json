@@ -99,7 +99,8 @@
             "bone": "head",
             "image": "costumes/costume1/head.webp"
           }
-        ]
+        ],
+        "warp": true
       }
     },
     {

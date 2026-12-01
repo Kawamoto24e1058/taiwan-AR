@@ -1,19 +1,13 @@
 import { EVENT } from './config';
 import { coverRect, STAGE_H, STAGE_W } from './geometry';
-import { drawCostume, type Bone, type BoneTransforms } from './rig';
-
-export interface ComposeOptions {
-  /** プレビューと同じく左右反転して描く（前面カメラのみ。決定事項: 見たまま保存） */
-  mirror: boolean;
-  /** 衣装の部品ごとの配置 */
-  bones: BoneTransforms;
-}
 
 /** カメラ映像の現在フレーム（または写真）と衣装レイヤーを合成した Canvas を返す */
 export function composeFrame(
   frame: { el: CanvasImageSource; width: number; height: number },
-  parts: { bone: Bone; img: CanvasImageSource }[],
-  { mirror, bones }: ComposeOptions,
+  /** プレビューと同じく左右反転して描く（前面カメラのみ。決定事項: 見たまま保存） */
+  mirror: boolean,
+  /** 衣装を描く（プレビューと同じ描画処理を使う） */
+  drawOverlay: (ctx: CanvasRenderingContext2D) => void,
 ): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = STAGE_W;
@@ -30,7 +24,7 @@ export function composeFrame(
   ctx.drawImage(frame.el, r.x, r.y, r.w, r.h);
   ctx.restore();
 
-  drawCostume(ctx, parts, bones, STAGE_W, STAGE_H);
+  drawOverlay(ctx);
   return canvas;
 }
 
