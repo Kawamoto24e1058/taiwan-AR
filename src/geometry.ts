@@ -6,11 +6,23 @@ export const STAGE_H = EVENT.outputHeight;
 
 /** 衣装レイヤーの配置: ステージ座標 = k * 衣装画像座標 + (tx, ty) */
 export interface Transform {
+  /** 横の倍率 */
   k: number;
-  /** 回転（ラジアン）。ステージ座標 = R(rot)·k·p + t */
+  /** 縦の倍率（省略時は k と同じ）。ステージ座標 = R(rot)·diag(k, ky)·p + t */
+  ky?: number;
+  /** 回転（ラジアン） */
   rot: number;
   tx: number;
   ty: number;
+}
+
+/** 衣装画像上の点を、配置 t でステージ座標に移す */
+export function applyTransform(t: Transform, x: number, y: number): { x: number; y: number } {
+  const c = Math.cos(t.rot);
+  const s = Math.sin(t.rot);
+  const sx = t.k * x;
+  const sy = (t.ky ?? t.k) * y;
+  return { x: c * sx - s * sy + t.tx, y: s * sx + c * sy + t.ty };
 }
 
 export const IDENTITY: Transform = { k: 1, rot: 0, tx: 0, ty: 0 };

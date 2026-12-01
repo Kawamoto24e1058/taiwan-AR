@@ -6,7 +6,7 @@ import { canShareFile, downloadFile, shareFile, toFile } from './share';
 import { isInAppBrowser, redirectLineToExternal } from './browser';
 import { detectFace, initTracker, isTrackerReady } from './tracker';
 import { defaultTransform, STAGE_H, STAGE_W, trackedTransform, videoFaceToStage } from './geometry';
-import { detectPoses, initPose, isPoseReady, poseCostMs } from './pose';
+import { detectPoses, initPose, isPoseReady, mainPerson, poseCostMs } from './pose';
 import { drawCostume, lerpBones, pickPose, rigTransforms, uniform, type Bone, type BoneTransforms } from './rig';
 
 type Screen = 'top' | 'select' | 'camera' | 'camera-error' | 'result';
@@ -173,16 +173,19 @@ function tick(): void {
   }
   guide.style.display = 'none';
 
-  const detected = detectFace(video);
+  // 骨格が使えるときは、一番手前の人の頭の周りで顔を探す（模様の誤検出を防ぐ）
+  const poses = selected.rig && isPoseReady() ? detectPoses(video) : [];
+  const hint = poses.length ? mainPerson(poses, video.videoWidth, video.videoHeight) : null;
+  // 骨格検出の準備ができた後は、骨格で人が見つからなければ顔も無しとする（全体検出に戻ると誤検出が起きるため）
+  const poseMode = !!selected.rig && isPoseReady();
+  const detected = poseMode ? (hint ? detectFace(video, hint) : null) : detectFace(video);
   const now = performance.now();
   if (detected) {
     const face = videoFaceToStage(detected, video.videoWidth, video.videoHeight, facing === 'user');
     const head = trackedTransform(selected, face);
     if (head) {
       // 骨格が使えれば、顔に最も近い人の骨格に合わせて部品ごとに動かす
-      const pose = selected.rig && isPoseReady()
-        ? pickPose(detectPoses(video), face, video.videoWidth, video.videoHeight, facing === 'user')
-        : null;
+      const pose = poses.length ? pickPose(poses, face, video.videoWidth, video.videoHeight, facing === 'user') : null;
       debugPose = pose;
       if (DEBUG) {
         const w = window as unknown as { __debug?: { pose: unknown; current: unknown; frames: number; poseFrames: number } };

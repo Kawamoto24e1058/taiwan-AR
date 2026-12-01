@@ -20,13 +20,16 @@ export interface FaceAnchor {
 
 /** 骨格追従用の部品構成。関節の座標は衣装画像（1080x1620）上の位置 */
 export interface CostumeRig {
-  joints: Record<'shoulderL' | 'shoulderR' | 'elbowL' | 'elbowR' | 'kneeL' | 'kneeR' | 'ankleL' | 'ankleR', [number, number]>;
+  joints: Record<'shoulderL' | 'shoulderR' | 'elbowL' | 'elbowR' | 'kneeL' | 'kneeR' | 'ankleL' | 'ankleR', [number, number]> &
+    Partial<Record<'wristL' | 'wristR' | 'hipL' | 'hipR', [number, number]>>;
   /** 襟の上端（顔の穴より上に来ないようにする基準。省略時は顔の穴の下端） */
   neck?: [number, number];
-  /** 肩幅に対する衣装の大きさの倍率（既定 1） */
+  /** 体の線に対して衣装をどれだけ大きめにするか（既定 1.15） */
   bodyFit?: number;
+  /** 骨格が使えないとき、体の部分を顔に対してどれだけ大きくするか（既定 1.3） */
+  faceBodyScale?: number;
   /** 描く順（下から）。bone は head / torso / armL / armR / legL / legR */
-  parts: { bone: 'head' | 'torso' | 'armL' | 'armR' | 'legL' | 'legR'; image: string }[];
+  parts: { bone: 'head' | 'torso' | 'armL' | 'armR' | 'forearmL' | 'forearmR' | 'legL' | 'legR'; image: string }[];
 }
 
 export interface Costume {

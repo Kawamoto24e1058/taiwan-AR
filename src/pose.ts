@@ -24,10 +24,16 @@ export interface PoseLandmark {
 /** 使う関節の番号（MediaPipe Pose の定義） */
 export const LM = {
   nose: 0,
+  eyeA: 2,
+  eyeB: 5,
+  earA: 7,
+  earB: 8,
   shoulderA: 11,
   shoulderB: 12,
   elbowA: 13,
   elbowB: 14,
+  wristA: 15,
+  wristB: 16,
   hipA: 23,
   hipB: 24,
   kneeA: 25,
@@ -84,4 +90,44 @@ export function detectPoses(video: HTMLVideoElement): PoseLandmark[][] {
   avgMs = avgMs === 0 ? ms : avgMs * 0.9 + ms * 0.1;
   lastResult = res.landmarks.map((pose) => pose.map((p) => ({ x: p.x, y: p.y, visibility: p.visibility ?? 0 })));
   return lastResult;
+}
+
+/** 顔の横幅 ≒ 両目の間隔 × この値（tracker.ts と同じ近似） */
+const FACE_WIDTH_PER_EYE_DISTANCE = 2.3;
+
+/**
+ * 一番手前（肩幅が最も広い）の人の骨格を選び、その人の頭の位置を映像の画素座標で返す。
+ * 鼻と両目が見えない場合は null。
+ */
+export function mainPerson(poses: PoseLandmark[][], vw: number, vh: number) {
+  let best: PoseLandmark[] | null = null;
+  let bestW = 0;
+  for (const p of poses) {
+    const a = p[LM.shoulderA];
+    const b = p[LM.shoulderB];
+    if (!a || !b || p[LM.nose].visibility < 0.5) continue;
+    const w = Math.hypot((a.x - b.x) * vw, (a.y - b.y) * vh);
+    if (w > bestW) {
+      best = p;
+      bestW = w;
+    }
+  }
+  if (!best) return null;
+  const e1 = best[LM.eyeA];
+  const e2 = best[LM.eyeB];
+  const nose = best[LM.nose];
+  if (e1.visibility < 0.5 || e2.visibility < 0.5) return null;
+  // 画像の左にある目から右にある目への向きで傾きを出す
+  const [l, r] = e1.x < e2.x ? [e1, e2] : [e2, e1];
+  const dx = (r.x - l.x) * vw;
+  const dy = (r.y - l.y) * vh;
+  let w = Math.hypot(dx, dy) * FACE_WIDTH_PER_EYE_DISTANCE;
+  // 横を向くと目の間隔が縮むので、耳の間隔（顔の幅より少し広い）も参考にする
+  const ea = best[LM.earA];
+  const eb = best[LM.earB];
+  if (ea.visibility > 0.5 && eb.visibility > 0.5) w = Math.max(w, Math.hypot((ea.x - eb.x) * vw, (ea.y - eb.y) * vh) * 0.9);
+  // 顔の中心は目と口の中間あたり。骨格には口が無いので、鼻から少し下げる
+  const cx = ((l.x + r.x) / 2) * vw * 0.4 + nose.x * vw * 0.6;
+  const cy = nose.y * vh + w * 0.08;
+  return { face: { cx, cy, w, angle: Math.atan2(dy, dx) } };
 }

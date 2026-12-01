@@ -16,6 +16,9 @@ const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: false });
 let loading: Promise<boolean> | null = null;
 let lastVideoTime = -1;
 let lastResult: VideoFace | null = null;
+/** 画面全体から最後に顔が見つかった時刻。前フレームの位置の使い回しはここから一定時間まで */
+let lastFullFrameHitAt = 0;
+const REUSE_LAST_MS = 1000;
 
 /** 映像の画素座標での顔。w は推定の顔の横幅、angle は首の傾き（ラジアン） */
 export interface VideoFace {
@@ -84,15 +87,6 @@ function toFace(d: Detection, sx: number, sy: number, sw: number, sh: number, bo
   return { cx: sx + (b.originX + b.width / 2) * boxScale, cy: sy + (b.originY + b.height / 2) * boxScale, w: b.width * boxScale, angle: 0 };
 }
 
-function largest(dets: Detection[], map: (d: Detection) => VideoFace | null): VideoFace | null {
-  let best: VideoFace | null = null;
-  for (const d of dets) {
-    const f = map(d);
-    if (f && (!best || f.w > best.w)) best = f;
-  }
-  return best;
-}
-
 /** 顔の周りを切り出して拡大し、再検出する */
 function refine(video: HTMLVideoElement, rough: VideoFace): VideoFace | null {
   if (!refiner || !cropCtx) return null;
@@ -118,20 +112,48 @@ function refine(video: HTMLVideoElement, rough: VideoFace): VideoFace | null {
   return best;
 }
 
+/** 骨格から分かる頭の位置（映像の画素座標）。顔の精密な検出の手がかりにする */
+export interface HeadHint {
+  /** 骨格の目の位置から求めた顔（精密な検出に失敗したときに使う） */
+  face: VideoFace;
+}
+
 /**
- * 映像の現在フレームから、いちばん大きい顔を返す（映像の画素座標）。
+ * 映像の現在フレームの顔を返す（映像の画素座標）。
+ * - 骨格の手がかり（hint）があれば、その人の頭の周りだけを拡大して検出する。
+ *   衣装の人形文様などを顔と誤検出しないよう、骨格がある間は画面全体の検出結果を使わない。
+ *   精密な検出に失敗したら骨格の目の位置から求めた顔を使う。
+ * - 手がかりが無ければ画面全体から検出する（骨格検出の準備ができる前など）。
  * 大きさと傾きは顔の枠ではなく目の位置から求める（枠は顔が小さいと実際より大きく出るため）。
  */
-export function detectFace(video: HTMLVideoElement): VideoFace | null {
+export function detectFace(video: HTMLVideoElement, hint: HeadHint | null = null): VideoFace | null {
   if (!detector || video.readyState < 2) return null;
-  if (video.currentTime === lastVideoTime) return lastResult;
+  if (video.currentTime === lastVideoTime && !hint) return lastResult;
   lastVideoTime = video.currentTime;
   const vw = video.videoWidth;
   const vh = video.videoHeight;
-  const { detections } = detector.detectForVideo(video, performance.now());
-  // 全体からの検出が無ければ、前フレームの位置の周りを探す（小さい顔向け）
-  const rough = largest(detections as Detection[], (d) => toFace(d, 0, 0, vw, vh, 1)) ?? lastResult;
-  const result = rough ? (refine(video, rough) ?? (detections.length ? rough : null)) : null;
-  lastResult = result;
-  return result;
+  const now = performance.now();
+
+  if (hint) {
+    lastResult = refine(video, hint.face) ?? hint.face;
+    return lastResult;
+  }
+
+  const { detections } = detector.detectForVideo(video, now);
+  // いちばん確からしい顔（大きさでは選ばない。模様の誤検出が大きく出ることがあるため）
+  let rough: VideoFace | null = null;
+  let bestScore = 0;
+  for (const d of detections as (Detection & { categories?: { score: number }[] })[]) {
+    const score = d.categories?.[0]?.score ?? 0;
+    const f = toFace(d, 0, 0, vw, vh, 1);
+    if (f && score > bestScore) {
+      rough = f;
+      bestScore = score;
+    }
+  }
+  if (rough) lastFullFrameHitAt = now;
+  // 全体から見つからなければ、少しの間だけ前フレームの位置の周りを探す（小さい顔向け）
+  else if (lastResult && now - lastFullFrameHitAt < REUSE_LAST_MS) rough = lastResult;
+  lastResult = rough ? (refine(video, rough) ?? (detections.length ? rough : null)) : null;
+  return lastResult;
 }
