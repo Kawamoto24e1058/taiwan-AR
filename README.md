@@ -1,52 +1,75 @@
-# 台湾原住民族衣装 バーチャル試着（デジタル顔はめパネル）
+# 台湾原住民族衣装 バーチャル試着
 
-QRコードから開くWebアプリ。カメラ映像の顔を検出し、衣装レイヤー（顔の穴が透過）を顔の位置・大きさ・傾きに合わせて重ね、撮影・保存・共有する。顔検出が使えない端末では、顔はめパネル（手動）として動く。
+QRコードから開くWebアプリ。カメラに映った人の顔と骨格を検出し、衣装を体に合わせて重ねて、撮影・保存・共有する。映像と画像は端末内でのみ処理し、サーバーへ送信しない。
+
+- 本番URL: https://taiwan-ar.vercel.app （QR: `docs/qr-taiwan-ar.png`）
+- 調整用: `https://taiwan-ar.vercel.app/?debug` で、検出した骨格と骨格検出1回の処理時間を表示する
+
+## 機能
+
+| 機能 | 内容 |
+|---|---|
+| 言語 | 日本語／繁体字中国語 |
+| 衣装 | 3種類（いずれもAI下絵・監修前） |
+| 追従 | 頭飾り＝顔、上半身＝両肩、袖＝上腕・前腕、脚＝すね。人が映っている間だけ衣装を表示 |
+| 大きさ | 横は肩幅×1.2（少し大きめ）、縦は胴・腕・すねの長さ（横の0.9〜1.4倍に制限） |
+| カメラ | 前面／背面の切り替え（前面のみ左右反転、保存も見たまま） |
+| 写真モード | カメラが使えない場合に写真を撮る・選ぶ。1本指で移動、2本指で拡大縮小 |
+| 保存・共有 | Web Share API（非対応端末はダウンロード） |
+| 通信対策 | 「はじめる」でモデルを先読み。Service Worker で WASM・モデル・衣装画像をキャッシュ |
+| アプリ内ブラウザ | LINE は外部ブラウザへ切り替え、その他は注意を表示 |
+
+## 要項書からの変更点
+
+| 項目 | 要項書 | 現在 | 理由 |
+|---|---|---|---|
+| 位置合わせ | 来場者が手動で合わせる（顔認識は対象外） | 顔・骨格を検出して自動で合わせる | 依頼者の希望（腕の動きにも合わせる） |
+| 配信 | Cloudflare Pages | Vercel（Hobby） | この環境から Cloudflare へデプロイできなかったため。**Hobby は非商用のみ**。報酬のある案件なら Cloudflare か有料プランへ移す（`wrangler.jsonc` は用意済み） |
+| 初回の通信量 | 5MB以内 | 約8MB（うち骨格検出モデル約5MB） | 腕の追従に必要。読み込み中は顔だけで追従する |
 
 ## 開発
 
 ```bash
 npm install
-npm run dev      # --host 付き。実機でカメラを使うには HTTPS が必要（下記）
-npm run build    # 型チェック + dist/ 出力
+npm run dev      # 実機でカメラを使うには HTTPS が必要
+npm run build    # 型チェック + dist/ 出力（prebuild で MediaPipe の WASM を public/ にコピー）
 ```
 
-実機確認: getUserMedia は HTTPS 必須。`npx cloudflared tunnel --url http://localhost:5173` などで HTTPS の URL を発行して、スマホで開く。
+`claude/trusting-gates-fqmta0` へ push すると Vercel が自動で本番デプロイする（Framework=Vite / Build=`npm run build` / Output=`dist`）。
 
-## 公開
+## 衣装の追加手順
 
-- 本番URL: https://taiwan-ar.vercel.app （QR: `docs/qr-taiwan-ar.png`）
-- Vercel の GitHub 連携。`claude/trusting-gates-fqmta0` へ push すると自動で本番デプロイされる。
-- 設定: Framework=Vite / Build=`npm run build` / Output=`dist`
-- Cloudflare Workers へ出す場合は `wrangler.jsonc` と `npm run deploy` を使う（未運用）。
+1. 顔なしマネキン・正面・腕を体から少し離した姿勢・白背景の下絵（1024×1536 など 2:3）を用意し、`assets-src/` に置く
+2. 背景・顔・肌（腕・手・首・脚）・靴を透過する
+
+   ```bash
+   python3 scripts/process_costume.py assets-src/<下絵> public/costumes/<名前>.webp <顔の内側の点x,y> --skin R,G,B --cut-below Y --erase x0,y0,x1,y1
+   ```
+
+   座標は入力画像のもの。出力の `suggested anchor` を `costumes.json` の `face` に使う
+3. 部品に分ける（定義例: `assets-src/costume2-parts.json`）
+
+   ```bash
+   python3 scripts/split_parts.py public/costumes/<名前>.webp public/costumes/<名前>/ assets-src/<名前>-parts.json
+   ```
+
+4. `public/costumes/costumes.json` に関節の座標（1080×1620 上）と部品を登録する。`published: false` で非表示
 
 ## 構成
 
 | パス | 役割 |
 |---|---|
-| `public/costumes/costumes.json` | 衣装一覧。**衣装の追加はここに1件足すだけ**（ビルド不要）。`published:false` で非表示 |
-| `public/costumes/*.webp` | 衣装パネル画像（1080×1620、顔の穴は透過） |
-| `src/locales/*.json` | 日本語・繁体字の文言 |
-| `src/config.ts` | イベント名・ハッシュタグ・出力サイズ |
-| `src/compose.ts` | 撮影時の合成（プレビューの object-fit: cover と同じ切り抜き） |
-| `src/tracker.ts` | 顔検出（MediaPipe Face Detector）。全体検出→顔周辺を拡大して再検出の2段階 |
-| `src/geometry.ts` | 顔の位置 → 衣装の配置（拡大・回転・移動）の計算 |
-| `public/models/` | 顔検出モデル（約230KB） |
-| `public/mediapipe/` | MediaPipe の WASM（`npm run dev/build` 時に node_modules からコピー。git管理外） |
-| `scripts/process_costume.py` | AI下絵（白背景）→ 背景と顔を透過した衣装レイヤーに変換 |
-| `scripts/make_placeholder.py` | 開発用ダミー衣装の生成 |
-| `assets-src/` | 衣装の元画像（下絵） |
+| `src/main.ts` | 画面遷移、追従ループ、写真モード、撮影 |
+| `src/tracker.ts` | 顔検出。骨格があれば頭の周りだけを拡大して検出（衣装の模様の誤検出対策） |
+| `src/pose.ts` | 骨格検出。重い端末では数フレームに1回に間引く |
+| `src/rig.ts` | 部品ごとの配置の計算と描画 |
+| `src/geometry.ts` | 座標変換（プレビューと保存画像で共通） |
+| `public/sw.js` | キャッシュ |
+| `docs/` | 衣装の調査メモ、QRコード |
 
-## 衣装の追加手順
+## 未確定・要確認
 
-```bash
-python3 scripts/process_costume.py assets-src/<元画像> public/costumes/<名前>.webp <顔の内側の点x,y>
-```
-
-出力された `suggested anchor` を `costumes.json` の `face` に転記する（`fitScale` で顔に対する衣装の大きさを調整）。
-
-## 仕様メモ
-
-- 保存画像はプレビューと同じ見た目（前面カメラは左右反転のまま）。
-- 顔検出の WASM・モデル（約3MB）は「はじめる」を押した後に読み込む。初回表示は数十KB。
-- 顔画像は端末内でのみ処理し、サーバーへ送信しない。
-- LINE のアプリ内ブラウザは `?openExternalBrowser=1` を付けて外部ブラウザへリダイレクトする。
+- 3衣装とも部族名・各部の名称が未確定（`docs/costume1-research.md`, `docs/costume2-3-research.md`）。公開前に監修者の確認が必要
+- AIで下絵を作ることの依頼元の許可
+- イベント名・ハッシュタグ（`src/config.ts` は仮）
+- 繁体字の文言の確認
