@@ -8,9 +8,10 @@
 - 肌の色（マネキンの腕・手・首・脚）を透過して、本人の腕や足が見えるようにする（--skin R,G,B）
 - 指定した点から塗りつぶした領域を透過する（--remove x,y;x,y）
 - 指定した高さより下を透過する（靴など。--cut-below Y、入力画像の座標）
+- 指定した長方形を透過する（陰影で肌色から外れた手など。--erase x0,y0,x1,y1;...、入力画像の座標）
 
 使い方:
-  python3 scripts/process_costume.py <入力画像> <出力.webp> <顔の内側の点x,y> [--skin R,G,B] [--remove x,y;x,y] [--cut-below Y]
+  python3 scripts/process_costume.py <入力画像> <出力.webp> <顔の内側の点x,y> [--skin R,G,B] [--remove x,y;x,y] [--cut-below Y] [--erase x0,y0,x1,y1;...]
 """
 import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
@@ -49,7 +50,7 @@ def skin_mask(rgb: Image.Image, color, tol=(14, 16, 18)) -> Image.Image:
     return m.filter(ImageFilter.MaxFilter(9))
 
 
-def main(src: str, dst: str, face_xy: str, skin=None, remove=None, cut_below=None) -> None:
+def main(src: str, dst: str, face_xy: str, skin=None, remove=None, cut_below=None, erase=None) -> None:
     rgb = Image.open(src).convert("RGB")
     w, h = rgb.size
     fx, fy = (int(v) for v in face_xy.split(","))
@@ -70,6 +71,10 @@ def main(src: str, dst: str, face_xy: str, skin=None, remove=None, cut_below=Non
         below = Image.new("L", (w, h), 0)
         ImageDraw.Draw(below).rectangle([0, cut_below, w, h], fill=255)
         cut = ImageChops.lighter(cut, below)
+    for box in erase or []:
+        er = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(er).rectangle(list(box), fill=255)
+        cut = ImageChops.lighter(cut, er)
     alpha = ImageChops.invert(cut).filter(ImageFilter.GaussianBlur(1.2))
     rgba = rgb.copy()
     rgba.putalpha(alpha)
@@ -105,4 +110,9 @@ if __name__ == "__main__":
         i = args.index("--cut-below")
         cut_below = int(args[i + 1])
         del args[i:i + 2]
-    main(*args[:3], skin=skin, remove=remove, cut_below=cut_below)
+    erase = None
+    if "--erase" in args:
+        i = args.index("--erase")
+        erase = [tuple(int(v) for v in b.split(",")) for b in args[i + 1].split(";")]
+        del args[i:i + 2]
+    main(*args[:3], skin=skin, remove=remove, cut_below=cut_below, erase=erase)

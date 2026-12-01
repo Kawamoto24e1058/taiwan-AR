@@ -1,4 +1,5 @@
 import type { PoseLandmarker } from '@mediapipe/tasks-vision';
+import { isFrameReady, type FrameSource } from './tracker';
 
 /**
  * 骨格検出（MediaPipe Pose Landmarker lite, 約5.8MB）。映像は端末内でのみ処理する。
@@ -78,14 +79,15 @@ export function isPoseReady(): boolean {
 }
 
 /** 映像の現在フレームの骨格（人数分） */
-export function detectPoses(video: HTMLVideoElement): PoseLandmark[][] {
-  if (!landmarker || video.readyState < 2) return [];
-  if (video.currentTime === lastVideoTime) return lastResult;
-  lastVideoTime = video.currentTime;
+export function detectPoses(src: FrameSource): PoseLandmark[][] {
+  if (!landmarker || !isFrameReady(src)) return [];
+  if (src.stamp === lastVideoTime) return lastResult;
+  lastVideoTime = src.stamp;
   const stride = Math.min(MAX_STRIDE, Math.max(1, Math.ceil(avgMs / TARGET_MS_PER_FRAME)));
-  if (frameCount++ % stride !== 0) return lastResult;
+  // 写真（映像ではない）は1回で必ず検出する
+  if (src.el instanceof HTMLVideoElement && frameCount++ % stride !== 0) return lastResult;
   const t0 = performance.now();
-  const res = landmarker.detectForVideo(video, t0);
+  const res = landmarker.detectForVideo(src.el, t0);
   const ms = performance.now() - t0;
   avgMs = avgMs === 0 ? ms : avgMs * 0.9 + ms * 0.1;
   lastResult = res.landmarks.map((pose) => pose.map((p) => ({ x: p.x, y: p.y, visibility: p.visibility ?? 0 })));

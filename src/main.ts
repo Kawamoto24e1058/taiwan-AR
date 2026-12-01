@@ -4,10 +4,10 @@ import { CameraError, isCameraActive, startCamera, stopCamera, type Facing } fro
 import { canvasToBlob, composeFrame } from './compose';
 import { canShareFile, downloadFile, shareFile, toFile } from './share';
 import { isInAppBrowser, redirectLineToExternal } from './browser';
-import { detectFace, initTracker, isTrackerReady } from './tracker';
+import { detectFace, initTracker, isTrackerReady, type FrameSource } from './tracker';
 import { defaultTransform, STAGE_H, STAGE_W, trackedTransform, videoFaceToStage } from './geometry';
 import { detectPoses, initPose, isPoseReady, mainPerson, poseCostMs } from './pose';
-import { drawCostume, lerpBones, pickPose, rigTransforms, uniform, type Bone, type BoneTransforms } from './rig';
+import { adjustBones, drawCostume, lerpBones, pickPose, rigTransforms, uniform, type Bone, type BoneTransforms } from './rig';
 
 type Screen = 'top' | 'select' | 'camera' | 'camera-error' | 'result';
 
@@ -24,6 +24,9 @@ const cameraHint = $<HTMLParagraphElement>('#camera-hint');
 const resultImage = $<HTMLImageElement>('#result-image');
 const shareBtn = $<HTMLButtonElement>('#btn-share');
 const shootBtn = $<HTMLButtonElement>('#btn-shoot');
+const flipBtn = $<HTMLButtonElement>('#btn-flip');
+const photoView = $<HTMLCanvasElement>('#photo-view');
+const photoInput = $<HTMLInputElement>('#photo-input');
 
 /** 顔を見失ってから「顔を映してください」を出すまでの時間 */
 const LOST_FACE_MS = 800;
@@ -44,6 +47,23 @@ let loopId = 0;
 let resultFile: File | null = null;
 let resultUrl: string | null = null;
 let currentScreen: Screen = 'top';
+
+/* ---------- 写真モード（カメラが使えない場合の代替） ---------- */
+/** 読み込んだ写真（null ならカメラモード） */
+let photo: HTMLCanvasElement | null = null;
+let photoStamp = 0;
+/** 写真モードで指で調整した量（ステージ座標の移動量と倍率） */
+let adjust = { dx: 0, dy: 0, s: 1 };
+
+/** 検出・合成にかける画像（カメラ映像または写真） */
+function frameSource(): FrameSource | null {
+  if (photo) return { el: photo, width: photo.width, height: photo.height, stamp: photoStamp };
+  if (!video.videoWidth) return null;
+  return { el: video, width: video.videoWidth, height: video.videoHeight, stamp: video.currentTime };
+}
+
+/** 前面カメラだけ鏡のように左右反転する（写真は反転しない） */
+const isMirrored = () => !photo && facing === 'user';
 
 function show(screen: Screen): void {
   currentScreen = screen;
@@ -146,7 +166,8 @@ function drawDebug(get: (i: number) => { x: number; y: number } | null): void {
   }
 }
 
-function applyTransform(bones: BoneTransforms): void {
+function applyTransform(raw: BoneTransforms): void {
+  const bones = adjustBones(raw, adjust.dx, adjust.dy, adjust.s, STAGE_W / 2, STAGE_H / 2);
   overlayCtx.clearRect(0, 0, STAGE_W, STAGE_H);
   drawCostume(overlayCtx, parts, bones, STAGE_W, STAGE_H);
   if (DEBUG && debugPose) drawDebug(debugPose);
@@ -162,7 +183,8 @@ function applyTransform(bones: BoneTransforms): void {
 
 function tick(): void {
   loopId = requestAnimationFrame(tick);
-  if (!selected || !video.videoWidth) return;
+  const src = frameSource();
+  if (!selected || !src) return;
 
   if (!selected.face || !isTrackerReady()) {
     // 顔検出が使えない端末・衣装は、顔はめパネル（手動）として常に表示する
@@ -174,18 +196,18 @@ function tick(): void {
   guide.style.display = 'none';
 
   // 骨格が使えるときは、一番手前の人の頭の周りで顔を探す（模様の誤検出を防ぐ）
-  const poses = selected.rig && isPoseReady() ? detectPoses(video) : [];
-  const hint = poses.length ? mainPerson(poses, video.videoWidth, video.videoHeight) : null;
+  const poses = selected.rig && isPoseReady() ? detectPoses(src) : [];
+  const hint = poses.length ? mainPerson(poses, src.width, src.height) : null;
   // 骨格検出の準備ができた後は、骨格で人が見つからなければ顔も無しとする（全体検出に戻ると誤検出が起きるため）
   const poseMode = !!selected.rig && isPoseReady();
-  const detected = poseMode ? (hint ? detectFace(video, hint) : null) : detectFace(video);
+  const detected = poseMode ? (hint ? detectFace(src, hint) : null) : detectFace(src);
   const now = performance.now();
   if (detected) {
-    const face = videoFaceToStage(detected, video.videoWidth, video.videoHeight, facing === 'user');
+    const face = videoFaceToStage(detected, src.width, src.height, isMirrored());
     const head = trackedTransform(selected, face);
     if (head) {
       // 骨格が使えれば、顔に最も近い人の骨格に合わせて部品ごとに動かす
-      const pose = poses.length ? pickPose(poses, face, video.videoWidth, video.videoHeight, facing === 'user') : null;
+      const pose = poses.length ? pickPose(poses, face, src.width, src.height, isMirrored()) : null;
       debugPose = pose;
       if (DEBUG) {
         const w = window as unknown as { __debug?: { pose: unknown; current: unknown; frames: number; poseFrames: number } };
@@ -197,13 +219,21 @@ function tick(): void {
         if (pose) d.poseFrames++;
       }
       const target = rigTransforms(selected, head, pose);
-      // 見失った直後は飛びつかせ、追従中は滑らかに
-      current = now - lastFaceAt > LOST_FACE_MS ? target : lerpBones(current, target, SMOOTHING);
+      // 見失った直後（と写真）は飛びつかせ、追従中は滑らかに
+      current = photo || now - lastFaceAt > LOST_FACE_MS ? target : lerpBones(current, target, SMOOTHING);
       applyTransform(current);
     }
     lastFaceAt = now;
     setCostumeVisible(true);
-    setHint('alignHint');
+    setHint(photo ? 'photoAdjustOk' : 'alignHint');
+  } else if (photo) {
+    // 写真で顔が見つからないときは、既定の位置に出して指で合わせてもらう
+    if (lastFaceAt === 0 && (!selected.rig || isPoseReady())) {
+      current = rigTransforms(selected, defaultTransform(selected, 'environment'), null);
+      applyTransform(current);
+      setCostumeVisible(true);
+      setHint('photoAdjust');
+    }
   } else if (now - lastFaceAt > LOST_FACE_MS) {
     // 人が映っていない間は衣装を消し、撮影もできないようにする
     setCostumeVisible(false);
@@ -212,14 +242,24 @@ function tick(): void {
 }
 
 /* ---------- カメラ ---------- */
+function setPhotoMode(on: boolean): void {
+  if (!on) photo = null;
+  adjust = { dx: 0, dy: 0, s: 1 };
+  video.hidden = on;
+  photoView.hidden = !on;
+  flipBtn.hidden = on;
+  stage.classList.toggle('adjustable', on);
+}
+
 async function openCamera(costume: Costume): Promise<void> {
+  setPhotoMode(false);
   selected = costume;
   parts = [];
   overlayCtx.clearRect(0, 0, STAGE_W, STAGE_H);
   const partsReady = loadParts(costume).then((p) => {
     if (selected === costume) parts = p;
   });
-  stage.classList.toggle('mirror', facing === 'user');
+  stage.classList.toggle('mirror', isMirrored());
   cameraStatus.hidden = false;
   show('camera');
   current = uniform(defaultTransform(costume, facing));
@@ -247,7 +287,86 @@ async function openCamera(costume: Costume): Promise<void> {
 
 $('#btn-retry').addEventListener('click', () => selected && openCamera(selected));
 
-$('#btn-flip').addEventListener('click', () => {
+/** 写真を読み込み、写真モードで撮影画面を開く */
+async function openPhoto(file: File): Promise<void> {
+  if (!selected) return;
+  const costume = selected;
+  // 端末の向き（EXIF）を反映して読み込み、長辺1600pxに縮める（処理を軽くするため）
+  let bmp: ImageBitmap;
+  try {
+    bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    return;
+  }
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * scale);
+  c.height = Math.round(bmp.height * scale);
+  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+  stopCamera();
+  photo = c;
+  photoStamp++;
+  setPhotoMode(true);
+  photoView.width = c.width;
+  photoView.height = c.height;
+  photoView.getContext('2d')!.drawImage(c, 0, 0);
+  stage.classList.remove('mirror');
+  cameraStatus.hidden = true;
+  show('camera');
+  parts = await loadParts(costume);
+  lastFaceAt = 0;
+  setCostumeVisible(false);
+  setHint('preparing');
+  const ok = await initTracker();
+  // 写真では骨格検出の準備を待つ（腕・脚の位置合わせに必要）
+  if (costume.rig && ok) await initPose();
+  cancelAnimationFrame(loopId);
+  tick();
+}
+
+document.querySelectorAll<HTMLButtonElement>('[data-photo]').forEach((btn) =>
+  btn.addEventListener('click', () => photoInput.click()),
+);
+photoInput.addEventListener('change', () => {
+  const file = photoInput.files?.[0];
+  photoInput.value = '';
+  if (file) void openPhoto(file);
+});
+
+/* 写真モード: 1本指で移動、2本指で拡大縮小 */
+const pointers = new Map<number, { x: number; y: number }>();
+stage.addEventListener('pointerdown', (e) => {
+  if (!photo) return;
+  stage.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+});
+stage.addEventListener('pointermove', (e) => {
+  if (!photo || !pointers.has(e.pointerId)) return;
+  const prev = [...pointers.values()];
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const next = [...pointers.values()];
+  const toStage = STAGE_W / stage.clientWidth;
+  const center = (ps: { x: number; y: number }[]) => ({
+    x: ps.reduce((a, p) => a + p.x, 0) / ps.length,
+    y: ps.reduce((a, p) => a + p.y, 0) / ps.length,
+  });
+  const c0 = center(prev);
+  const c1 = center(next);
+  adjust.dx += (c1.x - c0.x) * toStage;
+  adjust.dy += (c1.y - c0.y) * toStage;
+  if (prev.length >= 2 && next.length >= 2) {
+    const d0 = Math.hypot(prev[0].x - prev[1].x, prev[0].y - prev[1].y);
+    const d1 = Math.hypot(next[0].x - next[1].x, next[0].y - next[1].y);
+    if (d0 > 0) adjust.s = Math.min(3, Math.max(0.3, adjust.s * (d1 / d0)));
+  }
+  applyTransform(current);
+});
+const endPointer = (e: PointerEvent) => pointers.delete(e.pointerId);
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
+
+flipBtn.addEventListener('click', () => {
   facing = facing === 'user' ? 'environment' : 'user';
   if (selected) void openCamera(selected);
 });
@@ -257,14 +376,16 @@ window.addEventListener('resize', () => currentScreen === 'camera' && applyTrans
 
 // iOS はタブ復帰時に video が停止していることがある
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || currentScreen !== 'camera' || !selected) return;
+  if (document.visibilityState !== 'visible' || currentScreen !== 'camera' || !selected || photo) return;
   if (isCameraActive()) void video.play().catch(() => undefined);
   else void openCamera(selected);
 });
 
 $('#btn-shoot').addEventListener('click', async () => {
-  if (!selected || !video.videoWidth || shootBtn.disabled) return;
-  const canvas = composeFrame(video, parts, { mirror: facing === 'user', bones: current });
+  const src = frameSource();
+  if (!selected || !src || shootBtn.disabled) return;
+  const bones = adjustBones(current, adjust.dx, adjust.dy, adjust.s, STAGE_W / 2, STAGE_H / 2);
+  const canvas = composeFrame(src, parts, { mirror: isMirrored(), bones });
   const blob = await canvasToBlob(canvas);
   resultFile = toFile(blob);
   if (resultUrl) URL.revokeObjectURL(resultUrl);
@@ -298,7 +419,10 @@ $('#btn-save').addEventListener('click', async () => {
   downloadFile(resultFile);
 });
 
-$('#btn-retake').addEventListener('click', () => selected && openCamera(selected));
+$('#btn-retake').addEventListener('click', () => {
+  if (photo) photoInput.click();
+  else if (selected) void openCamera(selected);
+});
 
 /* ---------- 初期化 ---------- */
 async function init(): Promise<void> {

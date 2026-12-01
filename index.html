@@ -47,6 +47,7 @@
     <section class="screen camera-screen" data-screen="camera" hidden>
       <div class="stage mirror" id="stage">
         <video id="video" playsinline muted autoplay></video>
+        <canvas id="photo-view" hidden></canvas>
         <canvas id="costume-canvas" width="1080" height="1620"></canvas>
         <svg class="guide" id="guide" viewBox="0 0 1080 1620" preserveAspectRatio="none" aria-hidden="true">
           <ellipse id="guide-ellipse" cx="540" cy="520" rx="170" ry="220" />
@@ -67,6 +68,8 @@
         <h2 data-i18n="cameraErrorTitle"></h2>
         <p id="camera-error-message"></p>
         <button type="button" class="primary" id="btn-retry" data-i18n="retry"></button>
+        <p class="small" data-i18n="photoAlt"></p>
+        <button type="button" class="primary" data-photo data-i18n="photoTry"></button>
         <button type="button" class="ghost" data-go="select" data-i18n="back"></button>
       </div>
     </section>
@@ -88,6 +91,7 @@
       </div>
     </section>
 
+    <input type="file" id="photo-input" accept="image/*" hidden />
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

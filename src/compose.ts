@@ -9,9 +9,9 @@ export interface ComposeOptions {
   bones: BoneTransforms;
 }
 
-/** カメラ映像の現在フレームと衣装レイヤーを合成した Canvas を返す */
+/** カメラ映像の現在フレーム（または写真）と衣装レイヤーを合成した Canvas を返す */
 export function composeFrame(
-  video: HTMLVideoElement,
+  frame: { el: CanvasImageSource; width: number; height: number },
   parts: { bone: Bone; img: CanvasImageSource }[],
   { mirror, bones }: ComposeOptions,
 ): HTMLCanvasElement {
@@ -21,13 +21,13 @@ export function composeFrame(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D context unavailable');
 
-  const r = coverRect(video.videoWidth, video.videoHeight);
+  const r = coverRect(frame.width, frame.height);
   ctx.save();
   if (mirror) {
     ctx.translate(STAGE_W, 0);
     ctx.scale(-1, 1);
   }
-  ctx.drawImage(video, r.x, r.y, r.w, r.h);
+  ctx.drawImage(frame.el, r.x, r.y, r.w, r.h);
   ctx.restore();
 
   drawCostume(ctx, parts, bones, STAGE_W, STAGE_H);

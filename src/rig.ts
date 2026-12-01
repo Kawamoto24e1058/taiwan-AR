@@ -185,3 +185,14 @@ export function drawCostume(
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
+
+/** 全部品を、ステージ上の点 (cx, cy) を中心に s 倍し、(dx, dy) 動かす（写真モードの手動調整） */
+export function adjustBones(b: BoneTransforms, dx: number, dy: number, s: number, cx: number, cy: number): BoneTransforms {
+  if (dx === 0 && dy === 0 && s === 1) return b;
+  const out = {} as BoneTransforms;
+  for (const key of Object.keys(b) as Bone[]) {
+    const t = b[key];
+    out[key] = { k: t.k * s, ky: (t.ky ?? t.k) * s, rot: t.rot, tx: s * (t.tx - cx) + cx + dx, ty: s * (t.ty - cy) + cy + dy };
+  }
+  return out;
+}

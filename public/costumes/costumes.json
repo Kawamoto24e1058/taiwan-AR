@@ -100,33 +100,219 @@
     },
     {
       "id": "costume-2",
-      "image": "costumes/placeholder-2.webp",
+      "image": "costumes/costume2.webp",
       "name": {
-        "ja": "衣装2（仮）",
-        "zh-Hant": "服裝2（暫定）"
+        "ja": "衣装2（下絵・監修前）",
+        "zh-Hant": "服裝2（草稿・待審閱）"
       },
       "description": null,
       "hole": {
-        "cx": 540,
-        "cy": 520,
-        "rx": 170,
-        "ry": 220
+        "cx": 538,
+        "cy": 150,
+        "rx": 80,
+        "ry": 82
+      },
+      "face": {
+        "cx": 538,
+        "cy": 150,
+        "width": 163,
+        "fitScale": 1.1,
+        "offsetY": 0
+      },
+      "rig": {
+        "joints": {
+          "shoulderL": [
+            415,
+            305
+          ],
+          "shoulderR": [
+            665,
+            305
+          ],
+          "elbowL": [
+            355,
+            525
+          ],
+          "elbowR": [
+            725,
+            525
+          ],
+          "wristL": [
+            300,
+            745
+          ],
+          "wristR": [
+            780,
+            745
+          ],
+          "hipL": [
+            480,
+            600
+          ],
+          "hipR": [
+            600,
+            600
+          ],
+          "kneeL": [
+            455,
+            1250
+          ],
+          "kneeR": [
+            625,
+            1250
+          ],
+          "ankleL": [
+            455,
+            1465
+          ],
+          "ankleR": [
+            625,
+            1465
+          ]
+        },
+        "neck": [
+          540,
+          248
+        ],
+        "parts": [
+          {
+            "bone": "legL",
+            "image": "costumes/costume2/legL.webp"
+          },
+          {
+            "bone": "legR",
+            "image": "costumes/costume2/legR.webp"
+          },
+          {
+            "bone": "forearmL",
+            "image": "costumes/costume2/forearmL.webp"
+          },
+          {
+            "bone": "forearmR",
+            "image": "costumes/costume2/forearmR.webp"
+          },
+          {
+            "bone": "armL",
+            "image": "costumes/costume2/sleeveL.webp"
+          },
+          {
+            "bone": "armR",
+            "image": "costumes/costume2/sleeveR.webp"
+          },
+          {
+            "bone": "torso",
+            "image": "costumes/costume2/torso.webp"
+          },
+          {
+            "bone": "head",
+            "image": "costumes/costume2/head.webp"
+          }
+        ]
       },
       "published": true
     },
     {
       "id": "costume-3",
-      "image": "costumes/placeholder-3.webp",
+      "image": "costumes/costume3.webp",
       "name": {
-        "ja": "衣装3（仮）",
-        "zh-Hant": "服裝3（暫定）"
+        "ja": "衣装3（下絵・監修前）",
+        "zh-Hant": "服裝3（草稿・待審閱）"
       },
       "description": null,
       "hole": {
-        "cx": 540,
-        "cy": 520,
-        "rx": 170,
-        "ry": 220
+        "cx": 534,
+        "cy": 190,
+        "rx": 72,
+        "ry": 74
+      },
+      "face": {
+        "cx": 534,
+        "cy": 190,
+        "width": 142,
+        "fitScale": 1.1,
+        "offsetY": 0
+      },
+      "rig": {
+        "joints": {
+          "shoulderL": [
+            415,
+            335
+          ],
+          "shoulderR": [
+            665,
+            335
+          ],
+          "elbowL": [
+            360,
+            545
+          ],
+          "elbowR": [
+            720,
+            545
+          ],
+          "wristL": [
+            305,
+            755
+          ],
+          "wristR": [
+            775,
+            755
+          ],
+          "hipL": [
+            480,
+            640
+          ],
+          "hipR": [
+            600,
+            640
+          ],
+          "kneeL": [
+            470,
+            1150
+          ],
+          "kneeR": [
+            610,
+            1150
+          ],
+          "ankleL": [
+            470,
+            1415
+          ],
+          "ankleR": [
+            610,
+            1415
+          ]
+        },
+        "neck": [
+          540,
+          292
+        ],
+        "parts": [
+          {
+            "bone": "forearmL",
+            "image": "costumes/costume3/forearmL.webp"
+          },
+          {
+            "bone": "forearmR",
+            "image": "costumes/costume3/forearmR.webp"
+          },
+          {
+            "bone": "armL",
+            "image": "costumes/costume3/sleeveL.webp"
+          },
+          {
+            "bone": "armR",
+            "image": "costumes/costume3/sleeveR.webp"
+          },
+          {
+            "bone": "torso",
+            "image": "costumes/costume3/torso.webp"
+          },
+          {
+            "bone": "head",
+            "image": "costumes/costume3/head.webp"
+          }
+        ]
       },
       "published": true
     }

@@ -99,6 +99,7 @@ h2 { font-size: 1.15rem; margin: 0; }
   background: #000;
 }
 .stage video,
+.stage #photo-view,
 .stage canvas,
 .stage .guide {
   position: absolute;
@@ -106,7 +107,9 @@ h2 { font-size: 1.15rem; margin: 0; }
   width: 100%;
   height: 100%;
 }
-.stage video { object-fit: cover; }
+.stage video, .stage #photo-view { object-fit: cover; }
+/* 写真モードは指で衣装を動かすので、ページのスクロール・拡大を止める */
+.stage.adjustable { touch-action: none; }
 .stage.mirror video { transform: scaleX(-1); /* 前面カメラは鏡のように表示 */ }
 /* 衣装レイヤー: JS で translate/scale を毎フレーム指定する */
 /* 衣装レイヤー: 部品ごとに JS で描画する */
