@@ -1,5 +1,5 @@
 import { EVENT } from './config';
-import { coverRect, STAGE_H, STAGE_W } from './geometry';
+import { coverRect, RENDER_SCALE, STAGE_H, STAGE_W } from './geometry';
 
 /** カメラ映像の現在フレーム（または写真）と衣装レイヤーを合成した Canvas を返す */
 export function composeFrame(
@@ -10,13 +10,15 @@ export function composeFrame(
   drawOverlay: (ctx: CanvasRenderingContext2D) => void,
 ): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  canvas.width = STAGE_W;
-  canvas.height = STAGE_H;
+  canvas.width = Math.round(STAGE_W * RENDER_SCALE);
+  canvas.height = Math.round(STAGE_H * RENDER_SCALE);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D context unavailable');
 
   const r = coverRect(frame.width, frame.height);
   ctx.save();
+  // 以降はすべて STAGE_W×STAGE_H の座標で描く
+  ctx.scale(RENDER_SCALE, RENDER_SCALE);
   if (mirror) {
     ctx.translate(STAGE_W, 0);
     ctx.scale(-1, 1);
@@ -24,6 +26,7 @@ export function composeFrame(
   ctx.drawImage(frame.el, r.x, r.y, r.w, r.h);
   ctx.restore();
 
+  // 衣装はキャンバスの画素座標で描く（drawOverlay 側で倍率を扱う）
   drawOverlay(ctx);
   return canvas;
 }

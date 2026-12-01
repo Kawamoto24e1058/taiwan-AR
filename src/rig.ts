@@ -171,17 +171,20 @@ export function lerpBones(a: BoneTransforms, b: BoneTransforms, t: number): Bone
 /** 部品を順に描く（下の部品から。袖は胴体の下、頭飾りは一番上） */
 export function drawCostume(
   ctx: CanvasRenderingContext2D,
-  parts: { bone: Bone; img: CanvasImageSource }[],
+  parts: { bone: Bone; img: CanvasImageSource; rect?: [number, number, number, number] }[],
   bones: BoneTransforms,
   w: number,
   h: number,
+  /** キャンバスの解像度の倍率（座標はそのまま、細かく描く） */
+  scale = 1,
 ): void {
   for (const p of parts) {
     const { k, ky = k, rot, tx, ty } = bones[p.bone];
-    const c = Math.cos(rot);
-    const s = Math.sin(rot);
-    ctx.setTransform(k * c, k * s, -ky * s, ky * c, tx, ty);
-    ctx.drawImage(p.img, 0, 0, w, h);
+    const c = Math.cos(rot) * scale;
+    const s = Math.sin(rot) * scale;
+    ctx.setTransform(k * c, k * s, -ky * s, ky * c, tx * scale, ty * scale);
+    const [rx, ry, rw, rh] = p.rect ?? [0, 0, w, h];
+    ctx.drawImage(p.img, rx, ry, rw, rh);
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }

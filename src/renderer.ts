@@ -25,9 +25,17 @@ uniform sampler2D uTex;
 varying vec2 vUV;
 void main() { gl_FragColor = texture2D(uTex, vUV); }`;
 
+export interface Part {
+  bone: Bone;
+  img: HTMLImageElement;
+  /** 画像を置く範囲 [x, y, 幅, 高さ]（ステージ座標）。省略時は全面 */
+  rect?: [number, number, number, number];
+}
+
 interface GLPart {
   bone: Bone;
   tex: WebGLTexture;
+  rect: [number, number, number, number];
 }
 
 export class CostumeRenderer {
@@ -89,7 +97,9 @@ export class CostumeRenderer {
 
   static create(canvas: HTMLCanvasElement, w: number, h: number): CostumeRenderer | null {
     try {
-      const gl = canvas.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: true });
+      const opts = { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: true };
+      // WebGL2 なら縮小時にミップマップが使える（全身を写したときの模様のギザギザ・ちらつき防止）
+      const gl = (canvas.getContext('webgl2', opts) as WebGLRenderingContext | null) ?? (canvas.getContext('webgl', opts) as WebGLRenderingContext | null);
       if (!gl) return null;
       return new CostumeRenderer(canvas, gl, w, h);
     } catch (e) {
@@ -98,7 +108,7 @@ export class CostumeRenderer {
     }
   }
 
-  setParts(parts: { bone: Bone; img: HTMLImageElement }[]): void {
+  setParts(parts: Part[]): void {
     const gl = this.gl;
     this.parts = parts.map((p) => {
       let tex = this.texCache.get(p.img);
@@ -106,13 +116,17 @@ export class CostumeRenderer {
         tex = gl.createTexture()!;
         gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, p.img);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        const isGL2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+        if (isGL2) gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, isGL2 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+        const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+        if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         this.texCache.set(p.img, tex);
       }
-      return { bone: p.bone, tex };
+      return { bone: p.bone, tex, rect: p.rect ?? [0, 0, this.w, this.h] };
     });
   }
 
@@ -131,13 +145,14 @@ export class CostumeRenderer {
     const aUV = gl.getAttribLocation(this.prog, 'aUV');
     for (const part of this.parts) {
       const t = bones[part.bone];
+      const [rx, ry, rw, rh] = part.rect;
       let pos: Float32Array;
       let uv: Float32Array;
       let idx: Uint16Array;
       if (part.bone === 'torso' && warp) {
         pos = new Float32Array(this.gridUV.length);
         for (let i = 0; i < this.gridUV.length; i += 2) {
-          const s = applyTransform(t, this.gridUV[i] * this.w, this.gridUV[i + 1] * this.h);
+          const s = applyTransform(t, rx + this.gridUV[i] * rw, ry + this.gridUV[i + 1] * rh);
           const d = mlsRigid(s.x, s.y, warp.src, warp.dst);
           pos[i] = d.x;
           pos[i + 1] = d.y;
@@ -145,7 +160,7 @@ export class CostumeRenderer {
         uv = this.gridUV;
         idx = this.gridIdx;
       } else {
-        const c = [applyTransform(t, 0, 0), applyTransform(t, this.w, 0), applyTransform(t, 0, this.h), applyTransform(t, this.w, this.h)];
+        const c = [applyTransform(t, rx, ry), applyTransform(t, rx + rw, ry), applyTransform(t, rx, ry + rh), applyTransform(t, rx + rw, ry + rh)];
         pos = new Float32Array(c.flatMap((p) => [p.x, p.y]));
         uv = this.quadUV;
         idx = this.quadIdx;

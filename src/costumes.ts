@@ -31,7 +31,12 @@ export interface CostumeRig {
   /** 骨格が使えないとき、体の部分を顔に対してどれだけ大きくするか（既定 1.3） */
   faceBodyScale?: number;
   /** 描く順（下から）。bone は head / torso / armL / armR / legL / legR */
-  parts: { bone: 'head' | 'torso' | 'armL' | 'armR' | 'forearmL' | 'forearmR' | 'legL' | 'legR'; image: string }[];
+  parts: {
+    bone: 'head' | 'torso' | 'armL' | 'armR' | 'forearmL' | 'forearmR' | 'legL' | 'legR';
+    image: string;
+    /** 画像を置く範囲 [x, y, 幅, 高さ]（1080x1620 の座標）。省略時は全面 */
+    rect?: [number, number, number, number];
+  }[];
 }
 
 export interface Costume {

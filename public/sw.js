@@ -2,7 +2,7 @@
 // - HTML と costumes.json: ネットワーク優先（更新をすぐ反映）、つながらなければキャッシュ
 // - それ以外（JS/CSS、WASM、モデル、衣装画像）: キャッシュを返しつつ裏で取り直す
 // 画像の送信は一切しない（GET の取得だけをキャッシュする）。
-const CACHE = 'taiwan-ar-v1';
+const CACHE = 'taiwan-ar-v2'; // 衣装画像の形式を変えたら番号を上げる（古いキャッシュを消す）
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {

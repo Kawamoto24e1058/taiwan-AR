@@ -3,6 +3,8 @@ import type { Costume } from './costumes';
 
 export const STAGE_W = EVENT.outputWidth;
 export const STAGE_H = EVENT.outputHeight;
+/** 描画用キャンバスの倍率（座標は STAGE_W×STAGE_H のまま、細かく描くため） */
+export const RENDER_SCALE = EVENT.renderScale;
 
 /** 衣装レイヤーの配置: ステージ座標 = k * 衣装画像座標 + (tx, ty) */
 export interface Transform {

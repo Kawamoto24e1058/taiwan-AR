@@ -5,10 +5,10 @@ import { canvasToBlob, composeFrame } from './compose';
 import { canShareFile, downloadFile, shareFile, toFile } from './share';
 import { isInAppBrowser, redirectLineToExternal } from './browser';
 import { detectFace, initTracker, isTrackerReady, type FrameSource } from './tracker';
-import { defaultTransform, STAGE_H, STAGE_W, trackedTransform, videoFaceToStage } from './geometry';
+import { defaultTransform, RENDER_SCALE, STAGE_H, STAGE_W, trackedTransform, videoFaceToStage } from './geometry';
 import { detectPoses, initPose, isPoseReady, mainPerson, poseCostMs } from './pose';
 import { adjustBones, drawCostume, lerpBones, pickPose, rigTransforms, uniform, type Bone, type BoneTransforms } from './rig';
-import { CostumeRenderer } from './renderer';
+import { CostumeRenderer, type Part } from './renderer';
 import { lerpWarp, torsoWarp, type WarpSpec } from './warp';
 
 type Screen = 'top' | 'select' | 'camera' | 'camera-error' | 'result';
@@ -21,6 +21,11 @@ const overlay = $<HTMLCanvasElement>('#costume-canvas');
 const overlayCtx = overlay.getContext('2d')!;
 /** 体幹を曲げて描く WebGL の描画（使えない端末では null → 2D で描く） */
 const glCanvas = $<HTMLCanvasElement>('#costume-gl');
+// 描画用キャンバスは座標の基準（STAGE_W×STAGE_H）より細かい解像度にする
+for (const c of [overlay, glCanvas]) {
+  c.width = Math.round(STAGE_W * RENDER_SCALE);
+  c.height = Math.round(STAGE_H * RENDER_SCALE);
+}
 const renderer = CostumeRenderer.create(glCanvas, STAGE_W, STAGE_H);
 if (!renderer) glCanvas.hidden = true;
 const guide = $<SVGSVGElement>('#guide');
@@ -53,7 +58,7 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 const NOWARP = new URLSearchParams(location.search).has('nowarp');
 let debugPose: ((i: number) => { x: number; y: number } | null) | null = null;
 /** 選択中の衣装の部品画像（下から描く順） */
-let parts: { bone: Bone; img: HTMLImageElement }[] = [];
+let parts: Part[] = [];
 let lastFaceAt = 0;
 let loopId = 0;
 let resultFile: File | null = null;
@@ -195,9 +200,11 @@ function renderHero(): void {
 
 /* ---------- 衣装レイヤーの描画 ---------- */
 /** 衣装の部品画像を読み込む（骨格追従しない衣装は1枚を頭に付ける） */
-async function loadParts(costume: Costume): Promise<{ bone: Bone; img: HTMLImageElement }[]> {
-  const defs = costume.rig?.parts ?? [{ bone: 'head' as Bone, image: costume.image }];
-  return Promise.all(defs.map(async (d) => ({ bone: d.bone, img: await loadImage(d.image) })));
+async function loadParts(costume: Costume): Promise<Part[]> {
+  const defs: { bone: Bone; image: string; rect?: [number, number, number, number] }[] = costume.rig?.parts ?? [
+    { bone: 'head', image: costume.image },
+  ];
+  return Promise.all(defs.map(async (d) => ({ bone: d.bone, img: await loadImage(d.image), rect: d.rect })));
 }
 
 function drawDebug(get: (i: number) => { x: number; y: number } | null): void {
@@ -236,17 +243,20 @@ function adjustedWarp(w: WarpSpec | null): WarpSpec | null {
 function drawCostumeTo(ctx: CanvasRenderingContext2D, bones: BoneTransforms, w: WarpSpec | null): void {
   if (renderer) {
     renderer.render(bones, w);
-    ctx.drawImage(glCanvas, 0, 0, STAGE_W, STAGE_H);
+    ctx.drawImage(glCanvas, 0, 0, ctx.canvas.width, ctx.canvas.height);
   } else {
-    drawCostume(ctx, parts, bones, STAGE_W, STAGE_H);
+    drawCostume(ctx, parts, bones, STAGE_W, STAGE_H, ctx.canvas.width / STAGE_W);
   }
 }
 
 function applyTransform(raw: BoneTransforms): void {
   const bones = adjustBones(raw, adjust.dx, adjust.dy, adjust.s, STAGE_W / 2, STAGE_H / 2);
-  overlayCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+  overlayCtx.setTransform(1, 0, 0, 1, 0, 0);
+  overlayCtx.clearRect(0, 0, overlay.width, overlay.height);
   if (renderer) renderer.render(bones, adjustedWarp(warp));
-  else drawCostume(overlayCtx, parts, bones, STAGE_W, STAGE_H);
+  else drawCostume(overlayCtx, parts, bones, STAGE_W, STAGE_H, RENDER_SCALE);
+  // デバッグ表示は座標の基準（STAGE_W×STAGE_H）で描く
+  overlayCtx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
   if (DEBUG && debugPose) drawDebug(debugPose);
   if (DEBUG && warp) {
     overlayCtx.fillStyle = '#ffd600';
@@ -348,7 +358,8 @@ async function openCamera(costume: Costume): Promise<void> {
   selected = costume;
   parts = [];
   warp = null;
-  overlayCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+  overlayCtx.setTransform(1, 0, 0, 1, 0, 0);
+  overlayCtx.clearRect(0, 0, overlay.width, overlay.height);
   renderer?.setParts([]);
   renderer?.clear();
   const partsReady = loadParts(costume).then((p) => {

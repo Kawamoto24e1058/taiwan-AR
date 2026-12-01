@@ -77,27 +77,63 @@
         "parts": [
           {
             "bone": "legL",
-            "image": "costumes/costume1/legL.webp"
+            "image": "costumes/costume1/legL.webp",
+            "rect": [
+              431.0,
+              1309.0,
+              103.0,
+              174.0
+            ]
           },
           {
             "bone": "legR",
-            "image": "costumes/costume1/legR.webp"
+            "image": "costumes/costume1/legR.webp",
+            "rect": [
+              545.0,
+              1296.0,
+              106.0,
+              187.0
+            ]
           },
           {
             "bone": "armL",
-            "image": "costumes/costume1/sleeveL.webp"
+            "image": "costumes/costume1/sleeveL.webp",
+            "rect": [
+              304.0,
+              581.0,
+              132.0,
+              105.0
+            ]
           },
           {
             "bone": "armR",
-            "image": "costumes/costume1/sleeveR.webp"
+            "image": "costumes/costume1/sleeveR.webp",
+            "rect": [
+              645.0,
+              581.0,
+              131.0,
+              104.0
+            ]
           },
           {
             "bone": "torso",
-            "image": "costumes/costume1/torso.webp"
+            "image": "costumes/costume1/torso.webp",
+            "rect": [
+              286.0,
+              436.0,
+              509.0,
+              868.0
+            ]
           },
           {
             "bone": "head",
-            "image": "costumes/costume1/head.webp"
+            "image": "costumes/costume1/head.webp",
+            "rect": [
+              411.0,
+              7.0,
+              260.0,
+              438.0
+            ]
           }
         ],
         "warp": true
@@ -186,37 +222,86 @@
         "parts": [
           {
             "bone": "legL",
-            "image": "costumes/costume2/legL.webp"
+            "image": "costumes/costume2/legL.webp",
+            "rect": [
+              387.0,
+              1241.0,
+              158.0,
+              243.0
+            ]
           },
           {
             "bone": "legR",
-            "image": "costumes/costume2/legR.webp"
+            "image": "costumes/costume2/legR.webp",
+            "rect": [
+              536.0,
+              1241.0,
+              155.0,
+              243.0
+            ]
           },
           {
             "bone": "forearmL",
-            "image": "costumes/costume2/forearmL.webp"
+            "image": "costumes/costume2/forearmL.webp",
+            "rect": [
+              242.0,
+              521.0,
+              169.0,
+              229.0
+            ]
           },
           {
             "bone": "forearmR",
-            "image": "costumes/costume2/forearmR.webp"
+            "image": "costumes/costume2/forearmR.webp",
+            "rect": [
+              669.0,
+              521.0,
+              169.0,
+              229.0
+            ]
           },
           {
             "bone": "armL",
-            "image": "costumes/costume2/sleeveL.webp"
+            "image": "costumes/costume2/sleeveL.webp",
+            "rect": [
+              298.0,
+              275.0,
+              112.0,
+              255.0
+            ]
           },
           {
             "bone": "armR",
-            "image": "costumes/costume2/sleeveR.webp"
+            "image": "costumes/costume2/sleeveR.webp",
+            "rect": [
+              671.0,
+              274.0,
+              111.0,
+              256.0
+            ]
           },
           {
             "bone": "torso",
-            "image": "costumes/costume2/torso.webp"
+            "image": "costumes/costume2/torso.webp",
+            "rect": [
+              293.0,
+              244.0,
+              485.0,
+              1005.0
+            ]
           },
           {
             "bone": "head",
-            "image": "costumes/costume2/head.webp"
+            "image": "costumes/costume2/head.webp",
+            "rect": [
+              452.0,
+              10.0,
+              172.0,
+              243.0
+            ]
           }
-        ]
+        ],
+        "warp": true
       },
       "published": true
     },
@@ -303,29 +388,66 @@
         "parts": [
           {
             "bone": "forearmL",
-            "image": "costumes/costume3/forearmL.webp"
+            "image": "costumes/costume3/forearmL.webp",
+            "rect": [
+              242.0,
+              541.0,
+              163.0,
+              233.0
+            ]
           },
           {
             "bone": "forearmR",
-            "image": "costumes/costume3/forearmR.webp"
+            "image": "costumes/costume3/forearmR.webp",
+            "rect": [
+              676.0,
+              541.0,
+              155.0,
+              233.0
+            ]
           },
           {
             "bone": "armL",
-            "image": "costumes/costume3/sleeveL.webp"
+            "image": "costumes/costume3/sleeveL.webp",
+            "rect": [
+              308.0,
+              314.0,
+              102.0,
+              236.0
+            ]
           },
           {
             "bone": "armR",
-            "image": "costumes/costume3/sleeveR.webp"
+            "image": "costumes/costume3/sleeveR.webp",
+            "rect": [
+              671.0,
+              314.0,
+              94.0,
+              236.0
+            ]
           },
           {
             "bone": "torso",
-            "image": "costumes/costume3/torso.webp"
+            "image": "costumes/costume3/torso.webp",
+            "rect": [
+              293.0,
+              146.0,
+              490.0,
+              1280.0
+            ]
           },
           {
             "bone": "head",
-            "image": "costumes/costume3/head.webp"
+            "image": "costumes/costume3/head.webp",
+            "rect": [
+              416.0,
+              19.0,
+              236.0,
+              136.0
+            ]
           }
-        ]
+        ],
+        "warp": true
       },
       "published": true
     }

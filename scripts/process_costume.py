@@ -10,6 +10,9 @@
 - 指定した高さより下を透過する（靴など。--cut-below Y、入力画像の座標）
 - 指定した長方形を透過する（陰影で肌色から外れた手など。--erase x0,y0,x1,y1;...、入力画像の座標）
 
+- 高解像度版（--hires 画像 --out-scale 2）: 透過の判定は入力画像で行い（座標の指定はそのまま）、
+  色は高解像度の画像から取る。出力は (1080x1620)×out-scale の大きさになる
+
 使い方:
   python3 scripts/process_costume.py <入力画像> <出力.webp> <顔の内側の点x,y> [--skin R,G,B] [--remove x,y;x,y] [--cut-below Y] [--erase x0,y0,x1,y1;...]
 """
@@ -50,7 +53,7 @@ def skin_mask(rgb: Image.Image, color, tol=(14, 16, 18)) -> Image.Image:
     return m.filter(ImageFilter.MaxFilter(9))
 
 
-def main(src: str, dst: str, face_xy: str, skin=None, remove=None, cut_below=None, erase=None) -> None:
+def main(src: str, dst: str, face_xy: str, skin=None, remove=None, cut_below=None, erase=None, hires=None, out_scale=1) -> None:
     rgb = Image.open(src).convert("RGB")
     w, h = rgb.size
     fx, fy = (int(v) for v in face_xy.split(","))
@@ -76,16 +79,18 @@ def main(src: str, dst: str, face_xy: str, skin=None, remove=None, cut_below=Non
         ImageDraw.Draw(er).rectangle(list(box), fill=255)
         cut = ImageChops.lighter(cut, er)
     alpha = ImageChops.invert(cut).filter(ImageFilter.GaussianBlur(1.2))
-    rgba = rgb.copy()
-    rgba.putalpha(alpha)
 
     scale = min(W / w, H / h)
     nw, nh = round(w * scale), round(h * scale)
-    rgba = rgba.resize((nw, nh), Image.LANCZOS)
-    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ox, oy = (W - nw) // 2, (H - nh) // 2
-    out.paste(rgba, (ox, oy))
-    out.save(dst, "WEBP", quality=85, method=6)
+    OW, OH = W * out_scale, H * out_scale
+    onw, onh = nw * out_scale, nh * out_scale
+    color = Image.open(hires).convert("RGB") if hires else rgb
+    rgba = color.resize((onw, onh), Image.LANCZOS)
+    rgba.putalpha(alpha.resize((onw, onh), Image.LANCZOS))
+    out = Image.new("RGBA", (OW, OH), (0, 0, 0, 0))
+    out.paste(rgba, (ox * out_scale, oy * out_scale))
+    out.save(dst, "WEBP", quality=88, method=6)
 
     bx0, by0, bx1, by1 = face.getbbox()
     sx = lambda v: round(v * scale + ox)
@@ -115,4 +120,14 @@ if __name__ == "__main__":
         i = args.index("--erase")
         erase = [tuple(int(v) for v in b.split(",")) for b in args[i + 1].split(";")]
         del args[i:i + 2]
-    main(*args[:3], skin=skin, remove=remove, cut_below=cut_below, erase=erase)
+    hires = None
+    if "--hires" in args:
+        i = args.index("--hires")
+        hires = args[i + 1]
+        del args[i:i + 2]
+    out_scale = 1
+    if "--out-scale" in args:
+        i = args.index("--out-scale")
+        out_scale = int(args[i + 1])
+        del args[i:i + 2]
+    main(*args[:3], skin=skin, remove=remove, cut_below=cut_below, erase=erase, hires=hires, out_scale=out_scale)
