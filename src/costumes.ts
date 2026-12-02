@@ -44,6 +44,8 @@ export interface Costume {
   image: string;
   name: Record<Lang, string>;
   description: Record<Lang, string> | null;
+  /** 名前の下に小さく出す別表記（例: 日本語表示のときの繁体字の族名） */
+  subName?: Record<Lang, string | null> | null;
   /** 名前の横に出す小さな札（例: 監修前） */
   badge?: Record<Lang, string> | null;
   /** 手動（顔はめパネル）モードで表示するガイドの楕円 */

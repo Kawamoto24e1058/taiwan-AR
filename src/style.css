@@ -317,6 +317,7 @@ h2 { font-size: 1.4rem; }
 }
 .costume-item img { width: 100%; height: 100%; object-fit: contain; }
 .costume-item .name { font-family: var(--serif); font-weight: 700; font-size: 0.95rem; line-height: 1.3; }
+.costume-item .sub-name { font-size: 0.75rem; color: var(--muted); margin-top: -6px; }
 .costume-item .badge {
   align-self: flex-start;
   font-size: 0.68rem;

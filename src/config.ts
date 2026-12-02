@@ -1,9 +1,8 @@
 /** イベント固有の設定。依頼元から確定情報をもらったら差し替える。 */
 export const EVENT = {
-  /** TODO: 依頼元に確認（イベント名） */
-  name: 'EVENT NAME',
-  /** TODO: 依頼元に確認（ハッシュタグ） */
-  hashtags: ['#TaiwanCostumeTryOn'],
+  name: '大阪台湾祭り2026',
+  /** 公式アカウント（@osaka.taiwan.maturi）の投稿で使われているタグ */
+  hashtags: ['#大阪台湾祭り', '#大阪台湾祭り2026', '#台湾祭り'],
   /** 座標の基準となる画面サイズ（2:3）。衣装の関節の座標もこの大きさで書く */
   outputWidth: 1080,
   outputHeight: 1620,

@@ -165,6 +165,13 @@ function renderCostumeList(): void {
       name.className = 'name';
       name.textContent = c.name[getLang()];
       btn.append(thumb, name);
+      const sub = c.subName?.[getLang()];
+      if (sub) {
+        const s = document.createElement('span');
+        s.className = 'sub-name';
+        s.textContent = sub;
+        btn.append(s);
+      }
       if (c.badge) {
         const badge = document.createElement('span');
         badge.className = 'badge';

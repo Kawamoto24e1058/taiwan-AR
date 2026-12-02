@@ -5,8 +5,12 @@
       "id": "costume-1",
       "image": "costumes/costume1.webp",
       "name": {
-        "ja": "衣装1",
-        "zh-Hant": "服裝1"
+        "ja": "アミ族",
+        "zh-Hant": "阿美族"
+      },
+      "subName": {
+        "ja": "阿美族",
+        "zh-Hant": null
       },
       "badge": {
         "ja": "下絵・監修前",
@@ -143,8 +147,12 @@
       "id": "costume-2",
       "image": "costumes/costume2.webp",
       "name": {
-        "ja": "衣装2",
-        "zh-Hant": "服裝2"
+        "ja": "ブヌン族",
+        "zh-Hant": "布農族"
+      },
+      "subName": {
+        "ja": "布農族",
+        "zh-Hant": null
       },
       "badge": {
         "ja": "下絵・監修前",
@@ -309,8 +317,12 @@
       "id": "costume-3",
       "image": "costumes/costume3.webp",
       "name": {
-        "ja": "衣装3",
-        "zh-Hant": "服裝3"
+        "ja": "パイワン族",
+        "zh-Hant": "排灣族"
+      },
+      "subName": {
+        "ja": "排灣族",
+        "zh-Hant": null
       },
       "badge": {
         "ja": "下絵・監修前",
