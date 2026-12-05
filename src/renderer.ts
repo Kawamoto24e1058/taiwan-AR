@@ -32,6 +32,13 @@ export interface Part {
   rect?: [number, number, number, number];
 }
 
+/** 1人分の描画内容 */
+export interface RenderItem {
+  parts: Part[];
+  bones: BoneTransforms;
+  warp: WarpSpec | null;
+}
+
 interface GLPart {
   bone: Bone;
   tex: WebGLTexture;
@@ -44,7 +51,6 @@ export class CostumeRenderer {
   private posBuf: WebGLBuffer;
   private uvBuf: WebGLBuffer;
   private idxBuf: WebGLBuffer;
-  private parts: GLPart[] = [];
   private texCache = new WeakMap<HTMLImageElement, WebGLTexture>();
   private gridUV: Float32Array;
   private gridIdx: Uint16Array;
@@ -108,9 +114,10 @@ export class CostumeRenderer {
     }
   }
 
-  setParts(parts: Part[]): void {
+  /** 部品画像をテクスチャにする（一度作ったものは使い回す） */
+  private toGL(parts: Part[]): GLPart[] {
     const gl = this.gl;
-    this.parts = parts.map((p) => {
+    return parts.map((p) => {
       let tex = this.texCache.get(p.img);
       if (!tex) {
         tex = gl.createTexture()!;
@@ -137,13 +144,17 @@ export class CostumeRenderer {
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
 
-  /** 部品を下から順に描く。warp があれば体幹を曲げる */
-  render(bones: BoneTransforms, warp: WarpSpec | null): void {
-    const gl = this.gl;
+  /** 人数分の衣装を、渡された順（奥の人から）に描く。各衣装は部品を下から順に描き、warp があれば体幹を曲げる */
+  render(items: RenderItem[]): void {
     this.clear();
+    for (const it of items) this.drawOne(this.toGL(it.parts), it.bones, it.warp);
+  }
+
+  private drawOne(parts: GLPart[], bones: BoneTransforms, warp: WarpSpec | null): void {
+    const gl = this.gl;
     const aPos = gl.getAttribLocation(this.prog, 'aPos');
     const aUV = gl.getAttribLocation(this.prog, 'aUV');
-    for (const part of this.parts) {
+    for (const part of parts) {
       const t = bones[part.bone];
       const [rx, ry, rw, rh] = part.rect;
       let pos: Float32Array;

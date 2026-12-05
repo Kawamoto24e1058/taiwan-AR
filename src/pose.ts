@@ -23,6 +23,11 @@ export interface PoseLandmark {
 }
 
 /** 使う関節の番号（MediaPipe Pose の定義） */
+/** 衣装を着せる最大人数 */
+export const MAX_PEOPLE = 4;
+/** いちばん手前の人の肩幅に対して、これより小さく映る人（後ろを通る人など）は対象外 */
+const MIN_RELATIVE_SIZE = 0.45;
+
 export const LM = {
   nose: 0,
   eyeA: 2,
@@ -54,7 +59,7 @@ export function initPose(): Promise<boolean> {
           PoseLandmarker.createFromOptions(fileset, {
             baseOptions: { modelAssetPath: `${base}models/pose_landmarker_lite.task`, delegate },
             runningMode: 'VIDEO',
-            numPoses: 2, // 2人まで検出し、顔に近い方を使う
+            numPoses: MAX_PEOPLE, // 複数人に衣装を着せる
             minPoseDetectionConfidence: 0.5,
             minTrackingConfidence: 0.5,
           });
@@ -97,24 +102,38 @@ export function detectPoses(src: FrameSource): PoseLandmark[][] {
 /** 顔の横幅 ≒ 両目の間隔 × この値（tracker.ts と同じ近似） */
 const FACE_WIDTH_PER_EYE_DISTANCE = 2.3;
 
+/** 肩幅（映像の画素）。肩が見えなければ 0 */
+function shoulderWidth(p: PoseLandmark[], vw: number, vh: number): number {
+  const a = p[LM.shoulderA];
+  const b = p[LM.shoulderB];
+  if (!a || !b || a.visibility < 0.5 || b.visibility < 0.5) return 0;
+  return Math.hypot((a.x - b.x) * vw, (a.y - b.y) * vh);
+}
+
 /**
- * 一番手前（肩幅が最も広い）の人の骨格を選び、その人の頭の位置を映像の画素座標で返す。
- * 鼻と両目が見えない場合は null。
+ * 衣装を着せる人を、手前（肩幅が広い）の順に返す（頭の位置つき）。
+ * 顔（鼻と両目）が見えない人、手前の人よりかなり小さく映る人は除く。
  */
+export function allPeople(poses: PoseLandmark[][], vw: number, vh: number) {
+  const sized = poses
+    .map((p) => ({ p, w: shoulderWidth(p, vw, vh) }))
+    .filter((x) => x.w > 0 && x.p[LM.nose].visibility >= 0.5)
+    .sort((a, b) => b.w - a.w);
+  if (!sized.length) return [];
+  const minW = sized[0].w * MIN_RELATIVE_SIZE;
+  return sized
+    .filter((x) => x.w >= minW)
+    .map((x) => headOf(x.p, vw, vh))
+    .filter((h): h is NonNullable<ReturnType<typeof headOf>> => h !== null);
+}
+
+/** 一番手前（肩幅が最も広い）の人の頭の位置（映像の画素座標）。見つからなければ null */
 export function mainPerson(poses: PoseLandmark[][], vw: number, vh: number) {
-  let best: PoseLandmark[] | null = null;
-  let bestW = 0;
-  for (const p of poses) {
-    const a = p[LM.shoulderA];
-    const b = p[LM.shoulderB];
-    if (!a || !b || p[LM.nose].visibility < 0.5) continue;
-    const w = Math.hypot((a.x - b.x) * vw, (a.y - b.y) * vh);
-    if (w > bestW) {
-      best = p;
-      bestW = w;
-    }
-  }
-  if (!best) return null;
+  return allPeople(poses, vw, vh)[0] ?? null;
+}
+
+/** 骨格から頭の位置を求める。鼻と両目が見えない場合は null */
+function headOf(best: PoseLandmark[], vw: number, vh: number) {
   const e1 = best[LM.eyeA];
   const e2 = best[LM.eyeB];
   const nose = best[LM.nose];
