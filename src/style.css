@@ -552,6 +552,38 @@ body.display .display-panel { max-height: 22vh; }
 .display-note { margin: 0; font-size: clamp(11px, 1.6vh, 20px); line-height: 1.5; }
 .display-note span { color: #d9cfb8; font-size: 0.85em; }
 .display-note.small { font-size: clamp(10px, 1.3vh, 16px); color: #bfb6a6; }
+/* 映像を画面いっぱいに。案内は左上の1行と、右下の小さなQRだけを映像に重ねる */
+body.display .camera-screen { display: block; padding: 0; background: #000; }
+body.display .stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(100vw, calc(100dvh * 16 / 9));
+  border-radius: 0;
+  box-shadow: none;
+}
+body.display .display-panel {
+  position: absolute;
+  z-index: 3;
+  max-height: none;
+  padding: 1.1vh 1.4vw;
+  border-radius: 999px;
+  background: rgb(15 13 11 / 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+body.display .display-left { top: 2.2vh; left: 1.6vw; }
+body.display .display-left > :not(.display-head),
+body.display .display-head > :not(.display-kicker) { display: none; }
+body.display .display-kicker { color: #f2dfa5; letter-spacing: 0.12em; font-size: clamp(13px, 2vh, 26px); }
+body.display .display-kicker span { color: #f6f1e8; letter-spacing: 0.06em; font-weight: 500; }
+body.display .display-right { right: 1.6vw; bottom: 2.2vh; border-radius: 18px; gap: 1vw; }
+body.display .display-qr { width: 12vh; padding: 0.7vh; border-radius: 10px; }
+body.display .display-qr-text { width: auto; gap: 0.3vh; }
+body.display .display-qr-text > :not(.display-qr-title):not(.display-zh) { display: none; }
+body.display .display-qr-title { font-size: clamp(14px, 2.3vh, 30px); }
+body.display .hint { bottom: 3vh; font-size: clamp(14px, 2.1vh, 28px); }
 @media (max-aspect-ratio: 4/3) {
   /* 縦置きモニターなど横幅が足りないときは案内を隠し、映像を大きく */
   body.display .display-panel { display: none; }
