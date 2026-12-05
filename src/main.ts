@@ -554,6 +554,8 @@ let rotateStartedAt = 0;
 /** カメラを止めずに衣装だけ切り替える */
 async function switchCostume(costume: Costume): Promise<void> {
   selected = costume;
+  // 先に選択表示と自動切り替えのタイマーを更新する（画像の読み込み中に次の切り替えが連続で起きないように）
+  markDisplayCostume();
   const p = await loadParts(costume);
   if (selected !== costume) return;
   parts = p;
@@ -563,7 +565,6 @@ async function switchCostume(costume: Costume): Promise<void> {
   current = uniform(defaultTransform(costume, facing));
   setCostumeVisible(false);
   if (costume.rig) void initPose();
-  markDisplayCostume();
 }
 
 function markDisplayCostume(): void {
@@ -645,6 +646,8 @@ async function startDisplay(): Promise<void> {
   await loadCostumeData();
   if (!costumes.length) return;
   renderDisplayCostumes();
+  // 全衣装の部品画像を先読みしておく（切り替えを速くするため）
+  costumes.forEach((c) => void loadParts(c).catch(() => undefined));
   await openCamera(costumes[0]);
   markDisplayCostume();
   cancelAnimationFrame(rotateTimer);
