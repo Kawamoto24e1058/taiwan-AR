@@ -1,5 +1,6 @@
 import type { PoseLandmarker } from '@mediapipe/tasks-vision';
 import { isFrameReady, type FrameSource } from './tracker';
+import { DISPLAY_MODE } from './geometry';
 
 /**
  * 骨格検出（MediaPipe Pose Landmarker lite, 約5.8MB）。映像は端末内でのみ処理する。
@@ -55,15 +56,29 @@ export function initPose(): Promise<boolean> {
         const { PoseLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
         const base = import.meta.env.BASE_URL;
         const fileset = await FilesetResolver.forVisionTasks(`${base}mediapipe`);
-        const create = (delegate: 'GPU' | 'CPU') =>
+        const create = (model: 'lite' | 'full', delegate: 'GPU' | 'CPU') =>
           PoseLandmarker.createFromOptions(fileset, {
-            baseOptions: { modelAssetPath: `${base}models/pose_landmarker_lite.task`, delegate },
+            baseOptions: { modelAssetPath: `${base}models/pose_landmarker_${model}.task`, delegate },
             runningMode: 'VIDEO',
             numPoses: MAX_PEOPLE, // 複数人に衣装を着せる
             minPoseDetectionConfidence: 0.5,
             minTrackingConfidence: 0.5,
           });
-        landmarker = await create('GPU').catch(() => create('CPU'));
+        // PC（会場モニター）は GPU で高精度な full モデルを使う（人が重なったときに強い）。
+        // 使えなければ軽い lite モデル、それも GPU が使えなければ CPU で動かす
+        const tries: ['lite' | 'full', 'GPU' | 'CPU'][] = DISPLAY_MODE
+          ? [['full', 'GPU'], ['lite', 'GPU'], ['lite', 'CPU']]
+          : [['lite', 'GPU'], ['lite', 'CPU']];
+        for (const [model, delegate] of tries) {
+          try {
+            landmarker = await create(model, delegate);
+            info = `${model}/${delegate}`;
+            break;
+          } catch (e) {
+            console.warn(`pose ${model}/${delegate} unavailable`, e);
+          }
+        }
+        if (!landmarker) throw new Error('no pose model');
         return true;
       } catch (e) {
         console.warn('pose tracker unavailable', e);
@@ -72,6 +87,12 @@ export function initPose(): Promise<boolean> {
     })();
   }
   return loading;
+}
+
+let info = '';
+/** 使っている骨格検出モデルと処理装置（例: full/GPU）。デバッグ表示用 */
+export function poseInfo(): string {
+  return info;
 }
 
 /** 骨格検出1回の平均時間（デバッグ表示用） */

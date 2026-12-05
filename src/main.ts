@@ -5,8 +5,8 @@ import { canvasToBlob, composeFrame } from './compose';
 import { canShareFile, downloadFile, shareFile, toFile } from './share';
 import { isInAppBrowser, redirectLineToExternal } from './browser';
 import { detectFace, initTracker, isTrackerReady, type FrameSource } from './tracker';
-import { defaultTransform, RENDER_SCALE, STAGE_H, STAGE_W, trackedTransform, videoFaceToStage, type StageFace } from './geometry';
-import { allPeople, detectPoses, initPose, isPoseReady, MAX_PEOPLE, poseCostMs } from './pose';
+import { defaultTransform, DISPLAY_MODE, RENDER_SCALE, STAGE_H, STAGE_W, trackedTransform, videoFaceToStage, type StageFace } from './geometry';
+import { allPeople, detectPoses, initPose, isPoseReady, MAX_PEOPLE, poseCostMs, poseInfo } from './pose';
 import { adjustBones, drawCostume, lerpBones, pickPose, rigTransforms, uniform, type Bone, type BoneTransforms } from './rig';
 import { CostumeRenderer, type Part, type RenderItem } from './renderer';
 import { lerpWarp, torsoWarp, type WarpSpec } from './warp';
@@ -73,7 +73,7 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 /** ?nowarp 付きで開くと体幹を曲げない（見比べ用） */
 const NOWARP = new URLSearchParams(location.search).has('nowarp');
 /** ?display 付きで開くと会場モニター用の表示（撮影なし、衣装の自動切り替え） */
-const DISPLAY = new URLSearchParams(location.search).has('display');
+const DISPLAY = DISPLAY_MODE;
 /** 自動で次の衣装に切り替えるまでの秒数（?display&rotate=0 で切り替えない） */
 const ROTATE_SEC = Number(new URLSearchParams(location.search).get('rotate') ?? 20);
 let lastFaceAt = 0;
@@ -318,7 +318,7 @@ function drawDebug(get: (i: number) => { x: number; y: number } | null): void {
   }
   overlayCtx.font = '40px sans-serif';
   overlayCtx.fillStyle = '#fff';
-  overlayCtx.fillText(`pose ${Math.round(poseCostMs())}ms`, 30, 1590);
+  overlayCtx.fillText(`pose ${Math.round(poseCostMs())}ms  ${poseInfo()}`, 30, STAGE_H - 30);
   overlayCtx.fillStyle = '#ff1744';
   for (let i = 0; i <= 28; i++) {
     const p = get(i);

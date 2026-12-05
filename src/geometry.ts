@@ -2,7 +2,9 @@ import { EVENT } from './config';
 import type { Costume } from './costumes';
 
 /** 会場モニター用の表示（?display）では、横長の PC カメラで複数人が並べるよう 16:9 の画面にする */
-const DISPLAY_MODE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('display');
+export const DISPLAY_MODE =
+  typeof location !== 'undefined' &&
+  (/^\/display\/?$/.test(location.pathname) || new URLSearchParams(location.search).has('display'));
 export const STAGE_W = DISPLAY_MODE ? Math.round((EVENT.outputHeight * 16) / 9) : EVENT.outputWidth;
 export const STAGE_H = EVENT.outputHeight;
 /** 描画用キャンバスの倍率（座標は STAGE_W×STAGE_H のまま、細かく描くため）。モニター表示は画面が大きいので控えめに */

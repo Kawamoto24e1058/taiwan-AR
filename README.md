@@ -4,7 +4,8 @@ QRコードから開くWebアプリ。カメラに映った人の顔と骨格を
 
 - 本番URL: https://taiwan-ar.vercel.app （QR: `docs/qr-taiwan-ar.png`）
 - 調整用: `https://taiwan-ar.vercel.app/?debug` で、検出した骨格と骨格検出1回の処理時間を表示する
-- 会場モニター用: `https://taiwan-ar.vercel.app/?display`（PC＋Webカメラ＋モニター、Chrome で F11 全画面）
+- 会場モニター用: `https://taiwan-ar.vercel.app/display`（PC＋Webカメラ＋モニター、Chrome で F11 全画面。`?display` でも可）
+  - 骨格検出は高精度な full モデルを GPU で使う（使えなければ lite / CPU に切り替え）。`/display?debug` で左下に使用中のモデルと処理時間を表示
   - 撮影・保存ボタンなし（会場PCに写真を残さない）。左に案内と衣装、右に「スマホでも試せます」のQR（?src=venue）
   - 衣装は 20 秒ごとに自動で切り替え（`&rotate=秒数`、`&rotate=0` で止める）。クリックまたは 1〜3 キー、←→ キーでも切り替え
   - 画面が消えないようにし（Wake Lock）、マウスを 3 秒動かさないとカーソルを隠す
