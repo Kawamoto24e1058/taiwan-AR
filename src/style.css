@@ -479,3 +479,74 @@ h2 { font-size: 1.4rem; }
   }
   * { transition: none !important; }
 }
+
+/* ==========================================================
+   会場モニター用の表示（?display）
+   縦長の撮影画面を画面の高さいっぱいに置き、左右に案内とQRを出す。撮影・保存はさせない。
+   ========================================================== */
+.display-panel { display: none; }
+body.display .topbar,
+body.display .controls { display: none !important; }
+body.display .camera-screen {
+  flex-direction: row;
+  gap: 3vw;
+  padding: 2.5vh 3vw;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #2a3f5c 0%, var(--night) 70%);
+}
+body.display .stage {
+  height: calc(100dvh - 5vh);
+  max-width: none;
+  border-radius: 24px;
+  flex: none;
+  box-shadow: 0 0 0 2px rgb(242 223 165 / 0.25), 0 20px 60px rgb(0 0 0 / 0.5);
+}
+body.display .hint { font-size: clamp(14px, 1.6vh, 22px); bottom: 2.5vh; }
+body.display .display-panel {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2.4vh;
+  color: #f6f1e8;
+}
+body.display.idle, body.display.idle * { cursor: none !important; }
+.display-kicker { margin: 0; color: #f2b8a8; font-weight: 700; letter-spacing: 0.2em; font-size: clamp(14px, 1.8vh, 24px); }
+.display-title { margin: 0; font-family: var(--serif); font-size: clamp(28px, 5.4vh, 72px); line-height: 1.25; color: #f2dfa5; }
+.display-zh { margin: 0; font-family: var(--serif); color: #d9cfb8; font-size: clamp(14px, 2vh, 26px); }
+.display-steps { list-style: none; margin: 1vh 0 0; padding: 0; display: flex; flex-direction: column; gap: 1.6vh; counter-reset: step; }
+.display-steps li { counter-increment: step; display: grid; grid-template-columns: auto 1fr; column-gap: 1vw; align-items: center; }
+.display-steps li::before {
+  content: counter(step);
+  grid-row: span 2;
+  width: 5vh; height: 5vh; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 2.4vh;
+}
+.display-steps b { font-size: clamp(16px, 2.6vh, 34px); }
+.display-steps span { color: #d9cfb8; font-size: clamp(12px, 1.8vh, 22px); }
+.display-costumes { list-style: none; margin: 2vh 0 0; padding: 0; display: flex; gap: 1vw; }
+.display-costumes li { flex: 1; max-width: 9vw; }
+.display-costumes button {
+  width: 100%; min-height: 0; padding: 0.6vh; border-radius: 14px;
+  flex-direction: column; gap: 0.4vh;
+  background: rgb(255 255 255 / 0.06); color: #f6f1e8;
+  border: 2px solid transparent; font-size: clamp(11px, 1.5vh, 18px);
+}
+.display-costumes button[aria-pressed="true"] { border-color: #f2dfa5; background: rgb(242 223 165 / 0.14); }
+.display-costumes img { width: 100%; aspect-ratio: 2 / 3; object-fit: contain; }
+.display-costumes .bar { width: 100%; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.15); overflow: hidden; }
+.display-costumes .bar i { display: block; height: 100%; width: 0; background: #f2dfa5; }
+.display-right { align-items: center; text-align: center; }
+.display-qr { width: min(22vw, 34vh); aspect-ratio: 1; background: #fff; border-radius: 20px; padding: 1.4vh; }
+.display-qr img { width: 100%; height: 100%; display: block; }
+.display-qr-title { margin: 0; font-family: var(--serif); font-weight: 700; color: #f2dfa5; font-size: clamp(20px, 3.4vh, 44px); }
+.display-note { margin: 0; font-size: clamp(13px, 1.9vh, 24px); line-height: 1.6; }
+.display-note span { color: #d9cfb8; font-size: 0.85em; }
+.display-note.small { font-size: clamp(11px, 1.5vh, 18px); color: #bfb6a6; }
+@media (max-aspect-ratio: 4/3) {
+  /* 縦置きモニターなど横幅が足りないときは案内を隠し、映像を大きく */
+  body.display .display-panel { display: none; }
+  body.display .stage { height: min(calc(100dvh - 5vh), 150vw); }
+}

@@ -61,6 +61,17 @@
       <!-- カメラ -->
       <section class="screen camera-screen" data-screen="camera" hidden>
         <h2 class="visually-hidden" tabindex="-1" data-i18n="shoot"></h2>
+        <aside class="display-panel display-left" aria-hidden="true">
+          <p class="display-kicker">2026 大阪台湾祭り</p>
+          <h1 class="display-title">伝統衣装を、<br>試着してみよう</h1>
+          <p class="display-zh">試穿臺灣原住民族傳統服飾</p>
+          <ol class="display-steps">
+            <li><b>カメラの前に立つ</b><span>站在鏡頭前</span></li>
+            <li><b>衣装が体に合わせて重なる</b><span>服飾會配合身體穿上</span></li>
+            <li><b>腕を動かしてみよう</b><span>試著動動手臂</span></li>
+          </ol>
+          <ul class="display-costumes" id="display-costumes"></ul>
+        </aside>
         <div class="stage mirror" id="stage">
           <video id="video" playsinline muted autoplay></video>
           <canvas id="photo-view" hidden></canvas>
@@ -72,6 +83,13 @@
           <p class="status" id="camera-status" data-i18n="cameraStarting"></p>
           <p class="hint" id="camera-hint" role="status" data-i18n="alignHint"></p>
         </div>
+        <aside class="display-panel display-right" aria-hidden="true">
+          <div class="display-qr"><img src="/qr-venue.svg" alt="" /></div>
+          <p class="display-qr-title">自分のスマホでも試せます</p>
+          <p class="display-zh">用自己的手機也能試穿</p>
+          <p class="display-note">写真を撮って保存・シェアできます<br>アプリ不要・無料<br><span>可拍照儲存、分享。免下載 App・免費</span></p>
+          <p class="display-note small">この画面の映像は保存されません<br><span>此畫面的影像不會被儲存</span></p>
+        </aside>
         <div class="controls">
           <button type="button" class="round-button" data-go="select">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>

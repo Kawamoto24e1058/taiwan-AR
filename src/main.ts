@@ -56,6 +56,10 @@ let warp: WarpSpec | null = null;
 const DEBUG = new URLSearchParams(location.search).has('debug');
 /** ?nowarp 付きで開くと体幹を曲げない（見比べ用） */
 const NOWARP = new URLSearchParams(location.search).has('nowarp');
+/** ?display 付きで開くと会場モニター用の表示（撮影なし、衣装の自動切り替え） */
+const DISPLAY = new URLSearchParams(location.search).has('display');
+/** 自動で次の衣装に切り替えるまでの秒数（?display&rotate=0 で切り替えない） */
+const ROTATE_SEC = Number(new URLSearchParams(location.search).get('rotate') ?? 20);
 let debugPose: ((i: number) => { x: number; y: number } | null) | null = null;
 /** 選択中の衣装の部品画像（下から描く順） */
 let parts: Part[] = [];
@@ -543,7 +547,116 @@ $('#btn-retake').addEventListener('click', () => {
 });
 
 /* ---------- 初期化 ---------- */
+/* ---------- 会場モニター用の表示 ---------- */
+let rotateTimer = 0;
+let rotateStartedAt = 0;
+
+/** カメラを止めずに衣装だけ切り替える */
+async function switchCostume(costume: Costume): Promise<void> {
+  selected = costume;
+  const p = await loadParts(costume);
+  if (selected !== costume) return;
+  parts = p;
+  renderer?.setParts(p);
+  warp = null;
+  lastFaceAt = 0;
+  current = uniform(defaultTransform(costume, facing));
+  setCostumeVisible(false);
+  if (costume.rig) void initPose();
+  markDisplayCostume();
+}
+
+function markDisplayCostume(): void {
+  document.querySelectorAll<HTMLButtonElement>('#display-costumes button').forEach((b, i) => {
+    b.setAttribute('aria-pressed', String(costumes[i] === selected));
+  });
+  rotateStartedAt = performance.now();
+}
+
+function nextCostume(step = 1): void {
+  if (!selected || costumes.length < 2) return;
+  const i = costumes.indexOf(selected);
+  void switchCostume(costumes[(i + step + costumes.length) % costumes.length]);
+}
+
+function renderDisplayCostumes(): void {
+  $<HTMLUListElement>('#display-costumes').replaceChildren(
+    ...costumes.map((c) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.tabIndex = -1;
+      const img = document.createElement('img');
+      img.src = `${import.meta.env.BASE_URL}${c.image}`;
+      img.alt = '';
+      const name = document.createElement('span');
+      name.textContent = `${c.name.ja} ${c.name['zh-Hant']}`;
+      const bar = document.createElement('span');
+      bar.className = 'bar';
+      bar.append(document.createElement('i'));
+      btn.append(img, name, bar);
+      btn.addEventListener('click', () => void switchCostume(c));
+      li.append(btn);
+      return li;
+    }),
+  );
+}
+
+/** 自動切り替えの残り時間を棒で表示し、時間が来たら次の衣装へ */
+function displayLoop(): void {
+  rotateTimer = requestAnimationFrame(displayLoop);
+  if (!(ROTATE_SEC > 0) || !selected) return;
+  const ratio = (performance.now() - rotateStartedAt) / (ROTATE_SEC * 1000);
+  const i = costumes.indexOf(selected);
+  document.querySelectorAll<HTMLElement>('#display-costumes .bar i').forEach((el, k) => {
+    el.style.width = k === i ? `${Math.min(100, ratio * 100)}%` : '0';
+  });
+  if (ratio >= 1) nextCostume();
+}
+
+/** 画面が消えないようにする（対応ブラウザのみ） */
+async function keepScreenOn(): Promise<void> {
+  try {
+    await (navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<unknown> } }).wakeLock?.request('screen');
+  } catch {
+    /* 非対応・拒否時は何もしない */
+  }
+}
+
+async function startDisplay(): Promise<void> {
+  document.body.classList.add('display');
+  // 1〜9 キーで衣装を選ぶ、←→ で前後の衣装
+  window.addEventListener('keydown', (e) => {
+    const n = Number(e.key);
+    if (n >= 1 && n <= costumes.length) void switchCostume(costumes[n - 1]);
+    if (e.key === 'ArrowRight') nextCostume(1);
+    if (e.key === 'ArrowLeft') nextCostume(-1);
+  });
+  // マウスを動かさなければ 3 秒でカーソルを隠す
+  let idle = 0;
+  window.addEventListener('pointermove', () => {
+    document.body.classList.remove('idle');
+    clearTimeout(idle);
+    idle = window.setTimeout(() => document.body.classList.add('idle'), 3000);
+  });
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void keepScreenOn());
+  void keepScreenOn();
+  void initTracker().then((ok) => ok && void initPose());
+  await loadCostumeData();
+  if (!costumes.length) return;
+  renderDisplayCostumes();
+  await openCamera(costumes[0]);
+  markDisplayCostume();
+  cancelAnimationFrame(rotateTimer);
+  displayLoop();
+}
+
 async function init(): Promise<void> {
+  if (DISPLAY) {
+    applyTranslations();
+    await startDisplay();
+    return;
+  }
   if (redirectLineToExternal()) return;
   $<HTMLElement>('#in-app-warning').hidden = !isInAppBrowser;
   applyTranslations();
