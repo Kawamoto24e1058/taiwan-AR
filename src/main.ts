@@ -74,8 +74,8 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 const NOWARP = new URLSearchParams(location.search).has('nowarp');
 /** ?display 付きで開くと会場モニター用の表示（撮影なし、衣装の自動切り替え） */
 const DISPLAY = DISPLAY_MODE;
-/** 自動で次の衣装に切り替えるまでの秒数（?display&rotate=0 で切り替えない） */
-const ROTATE_SEC = Number(new URLSearchParams(location.search).get('rotate') ?? 20);
+/** 自動で次の衣装に切り替えるまでの秒数（既定 40 秒。&rotate=秒数 で変更、&rotate=0 で切り替えない） */
+const ROTATE_SEC = Number(new URLSearchParams(location.search).get('rotate') ?? 40);
 let lastFaceAt = 0;
 let loopId = 0;
 let resultFile: File | null = null;
@@ -369,7 +369,8 @@ function renderTracks(): void {
   else for (const it of items) drawCostume(overlayCtx, it.parts, it.bones, STAGE_W, STAGE_H, RENDER_SCALE);
   // デバッグ表示は座標の基準（STAGE_W×STAGE_H）で描く
   overlayCtx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
-  if (DEBUG) {
+  // 骨格の線・点や処理時間の表示は、スマホ用ページで ?debug を付けたときだけ（モニター用ページでは出さない）
+  if (DEBUG && !DISPLAY) {
     for (const t of tracks) {
       if (t.pose) drawDebug(t.pose);
       if (t.warp) {
