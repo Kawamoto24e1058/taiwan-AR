@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>案内 / 介紹</title>
+    <title>テック部 / 案内</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&family=Zen+Kaku+Gothic+New:wght@500;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet" />
@@ -13,25 +13,22 @@
     <svg class="grain" aria-hidden="true"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch" /><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0" /></filter><rect width="100%" height="100%" filter="url(#g)" /></svg>
     <main class="sheet">
       <header class="masthead">
-        <span>OSAKA TAIWAN FESTIVAL 2026</span>
-        <span>伝統衣装 試着体験</span>
-        <span>12.04 — 12.06 ／ ECOLE IZUMI</span>
+        <span class="club-mark" id="club"></span>
+        <span>OSAKA TAIWAN FESTIVAL 2026 ／ 出展</span>
+        <span id="counter">01 / 01</span>
       </header>
 
-      <section class="lede">
-        <h1><span>着てみる、</span><span>台湾。</span></h1>
-        <div class="credit">
-          <p class="made">この体験を作ったのは</p>
-          <p class="club" id="club"></p>
-          <p class="zh">本體驗由 <span id="club-zh"></span> 製作</p>
-        </div>
-      </section>
+      <section class="stage" id="slides" aria-live="polite"></section>
 
-      <ol class="links" id="cards"></ol>
+      <aside class="follow" id="follow">
+        <p class="follow-head">FOLLOW US</p>
+        <p class="follow-lead">活動の最新情報はこちら<span>追蹤我們的最新動態</span></p>
+        <ul id="follow-list"></ul>
+      </aside>
 
       <footer class="colophon">
-        <span>QRコードをスマホのカメラで読み取ってください</span>
-        <span>請用手機相機掃描 QR 碼</span>
+        <div class="progress"><i id="progress"></i></div>
+        <span>QRコードをスマホのカメラで読み取ってください ／ 請用手機相機掃描 QR 碼</span>
       </footer>
     </main>
     <script type="module" src="/src/info.ts"></script>
