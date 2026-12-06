@@ -1,24 +1,122 @@
-:root { --night: #1c1915; --cream: #f2dfa5; --paper: #f6f1e8; --accent: #b5452b; color-scheme: dark; }
+/* 会場の案内画面（Mac 本体の画面）。紙に墨で刷った誌面のような組み方。
+   グラデーション・角丸カード・光彩は使わず、大きな文字と細い罫線で構成する。 */
+:root {
+  --paper: #f3ede2;
+  --ink: #1a1714;
+  --muted: #6e655b;
+  --red: #c23a22;
+  --rule: 1.5px solid var(--ink);
+  --mincho: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --gothic: "Zen Kaku Gothic New", "Hiragino Sans", "PingFang TC", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body {
-  background: radial-gradient(120% 80% at 50% 0%, #2a3f5c 0%, var(--night) 70%);
-  color: var(--paper);
-  font-family: system-ui, -apple-system, "Hiragino Sans", "PingFang TC", "Noto Sans JP", sans-serif;
-}
+body { background: var(--paper); color: var(--ink); font-family: var(--gothic); overflow: hidden; }
+/* 日本語を文節で改行する（対応ブラウザのみ。非対応でも表示は崩れない） */
+p, h2 { word-break: auto-phrase; text-wrap: pretty; }
 body.idle, body.idle * { cursor: none; }
-.info { height: 100dvh; display: flex; flex-direction: column; justify-content: center; gap: 4vh; padding: 4vh 4vw; text-align: center; }
-.kicker { margin: 0; color: #f2b8a8; font-weight: 700; letter-spacing: 0.16em; font-size: clamp(14px, 2vh, 26px); }
-h1 { margin: 1vh 0 0; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; color: var(--cream); font-size: clamp(24px, 5vh, 64px); line-height: 1.3; }
-.zh { margin: 0.6vh 0 0; color: #d9cfb8; font-size: clamp(13px, 2vh, 26px); }
-.cards { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 3vw; }
-.card { flex: 1; max-width: 30vw; background: rgb(255 255 255 / 0.06); border-radius: 24px; padding: 3vh 2vw; border-top: 6px solid var(--accent); }
-.card.line { border-top-color: #06c755; }
-.card.ig { border-top-color: #d62976; }
-.card.try { border-top-color: var(--cream); }
-.qr { width: min(100%, 38vh); margin: 0 auto; background: #fff; border-radius: 16px; padding: 1vh; }
+
+/* 紙の粒子感 */
+.grain { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0.16; pointer-events: none; mix-blend-mode: multiply; z-index: 2; }
+
+.sheet {
+  height: 100dvh;
+  padding: 3.2vh 3.4vw 3vh;
+  display: grid;
+  grid-template-columns: 1fr 1.55fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "mast mast" "lede links" "foot foot";
+  column-gap: 0;
+}
+
+.masthead, .colophon {
+  font-family: var(--mono);
+  font-size: clamp(11px, 1.5vh, 18px);
+  letter-spacing: 0.08em;
+  display: flex;
+  justify-content: space-between;
+  gap: 2vw;
+}
+.masthead { grid-area: mast; padding-bottom: 1.4vh; border-bottom: var(--rule); }
+.masthead span:nth-child(2) { font-family: var(--gothic); font-weight: 700; letter-spacing: 0.2em; }
+.colophon { grid-area: foot; padding-top: 1.4vh; border-top: var(--rule); color: var(--muted); font-family: var(--gothic); }
+
+/* 左: 大見出し */
+.lede {
+  grid-area: lede;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4vh 0 3vh;
+  border-right: var(--rule);
+  padding-right: 2.6vw;
+  container-type: inline-size;
+}
+.lede h1 {
+  margin: 0;
+  font-family: var(--mincho);
+  font-weight: 800;
+  /* 「着てみる、」が1行に収まる大きさ（左の列幅と画面の高さの小さい方に合わせる） */
+  font-size: min(19.5cqw, 17vh);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.lede h1 span { display: block; white-space: nowrap; }
+.lede h1::first-line { color: var(--ink); }
+.credit { border-top: var(--rule); padding-top: 1.6vh; }
+.made { margin: 0; font-size: clamp(12px, 1.7vh, 20px); color: var(--muted); }
+.club { margin: 0.2vh 0 0; font-family: var(--mincho); font-weight: 800; font-size: clamp(28px, 6vh, 80px); line-height: 1.1; }
+.club::after { content: "."; color: var(--red); }
+.credit .zh { margin: 0.6vh 0 0; color: var(--muted); font-size: clamp(11px, 1.5vh, 18px); }
+
+/* 右: リンク。罫線で区切った列に、番号・見出し・QR を置く */
+.links {
+  grid-area: links;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  padding: 4vh 2vw 3vh;
+  border-right: var(--rule);
+  min-width: 0;
+}
+.item:last-child { border-right: 0; }
+.no { font-family: var(--mono); font-size: clamp(12px, 1.8vh, 22px); color: var(--red); }
+.item h2 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  margin: 0.6vh 0 0;
+  font-family: var(--gothic);
+  font-weight: 700;
+  font-size: clamp(20px, min(4.4vh, 2.6vw), 60px);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+.sub { margin: 1vh 0 0; font-size: clamp(12px, 1.8vh, 22px); line-height: 1.5; }
+.item .zh { margin: 0.4vh 0 0; color: var(--muted); font-size: clamp(11px, 1.5vh, 18px); }
+.qr { margin-top: auto; width: 100%; max-width: 32vh; }
 .qr svg { display: block; width: 100%; height: auto; }
-.card h2 { margin: 2.4vh 0 0; font-size: clamp(20px, 3.8vh, 48px); }
-.card p { margin: 0.8vh 0 0; font-size: clamp(13px, 2.1vh, 26px); }
-.foot { margin: 0; color: #bfb6a6; font-size: clamp(12px, 1.8vh, 22px); }
-body[data-count="1"] .card { max-width: 40vw; }
+
+/* 試着の QR だけ朱で印をつける */
+
+
+/* 縦長・狭い画面では縦に積む */
+@media (max-aspect-ratio: 1/1) {
+  body { overflow: auto; }
+  .sheet { height: auto; grid-template-columns: 1fr; grid-template-areas: "mast" "lede" "links" "foot"; }
+  .lede { border-right: 0; padding-right: 0; }
+}
+/* リンクが少ないとき（LINE・Instagram 未設定など）は列を広げすぎない */
+body[data-count="1"] .links,
+body[data-count="2"] .links { grid-auto-columns: minmax(0, 32vw); }
+body[data-count="1"] .item:last-child,
+body[data-count="2"] .item:last-child { border-right: var(--rule); }
