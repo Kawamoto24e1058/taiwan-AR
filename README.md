@@ -4,6 +4,8 @@ QRコードから開くWebアプリ。カメラに映った人の顔と骨格を
 
 - 本番URL: https://taiwan-ar.vercel.app （QR: `docs/qr-taiwan-ar.png`）
 - 調整用: `https://taiwan-ar.vercel.app/?debug` で、検出した骨格と骨格検出1回の処理時間を表示する
+- 会場の案内画面（Mac 本体の画面）: `https://taiwan-ar.vercel.app/info`（テック部の公式LINE・Instagram・スマホ試着のQR）
+  - URL は `src/info-config.ts` に設定。設定前でも `/info?line=<LINEのURL>&ig=<InstagramのURL>` で表示できる。未設定のものは出さない
 - 会場モニター用: `https://taiwan-ar.vercel.app/display`（PC＋Webカメラ＋モニター、Chrome で F11 全画面。`?display` でも可）
   - C キー: カメラ選択（Mac 内蔵、iPhone の連係カメラ、USB Webカメラ、Android の Camo/DroidCam など）。選んだカメラは次回も使い、後から接続されたら自動で切り替える。見つからなければ既定のカメラ
   - M キー: 左右反転のオン・オフ（設定は保存）
