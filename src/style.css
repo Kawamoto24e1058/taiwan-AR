@@ -607,3 +607,65 @@ body.display .hint { bottom: 3vh; font-size: clamp(14px, 2.1vh, 28px); }
 .camera-picker button[aria-pressed="true"] { border-color: #f2dfa5; }
 .camera-picker-help { margin: 14px 0 0; font-size: 0.85rem; color: #bfb6a6; }
 body.display.idle .camera-picker, body.display.idle .camera-picker * { cursor: default !important; }
+
+/* ==========================================================
+   モニター用ページ: 伝統衣装試着体験のアピール
+   人がいない間は大きく呼び込み、映ったら映像を主役にして左上と左下に名前を出す
+   ========================================================== */
+.promo-title, .promo-wearing, .attract { display: none; }
+body.display .display-left { display: none !important; }
+body.display .hint { display: none; }
+
+/* 左上: 紙の帯に墨の大きな題字 */
+body.display .promo-title {
+  display: block;
+  position: absolute; z-index: 3; top: 0; left: 2.4vw;
+  padding: 2.2vh 1.6vw 2.4vh;
+  background: #f3ede2; color: #1a1714;
+  box-shadow: 0 1vh 3vh rgb(0 0 0 / 0.25);
+}
+.promo-event { margin: 0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: clamp(11px, 1.5vh, 18px); letter-spacing: 0.12em; color: #c23a22; }
+.promo-name {
+  margin: 0.8vh 0 0;
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 800;
+  font-size: clamp(28px, 6.4vh, 86px); line-height: 1.05; letter-spacing: -0.02em;
+}
+.promo-name span { display: block; margin-top: 1vh; font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 500; font-size: 0.24em; letter-spacing: 0.18em; }
+
+/* 左下: いま着ている衣装 */
+body.display .promo-wearing:not([hidden]) {
+  display: flex; flex-direction: column;
+  position: absolute; z-index: 3; left: 2.4vw; bottom: 3vh;
+  padding: 1.4vh 1.4vw; border-left: 0.6vh solid #c23a22;
+  background: rgb(26 23 20 / 0.78); color: #f3ede2;
+  animation: promo-in 0.4s ease both;
+}
+.promo-wearing .label { font-size: clamp(11px, 1.6vh, 20px); color: #d9cfb8; }
+.promo-wearing .name { font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", serif; font-weight: 800; font-size: clamp(22px, 4.6vh, 60px); line-height: 1.15; }
+@keyframes promo-in { from { opacity: 0; transform: translateY(1vh); } }
+
+/* 誰も映っていないとき: 呼び込み */
+body.display .attract {
+  display: flex; flex-direction: column; justify-content: center;
+  position: absolute; z-index: 2; inset: 0;
+  padding: 0 6vw 0 34vw;
+  background: linear-gradient(90deg, rgb(243 237 226 / 0) 0%, rgb(243 237 226 / 0.0) 26%, rgb(243 237 226 / 0.94) 40%);
+  color: #1a1714;
+  opacity: 0; pointer-events: none; transition: opacity 0.6s ease;
+}
+body.display.nobody .attract { opacity: 1; }
+.attract-kicker { margin: 0; font-family: "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.16em; color: #c23a22; font-size: clamp(12px, 2vh, 26px); }
+.attract-title {
+  margin: 1.4vh 0 0;
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 800;
+  font-size: clamp(44px, 12vh, 170px); line-height: 1.04; letter-spacing: -0.03em;
+}
+.attract-sub { margin: 3vh 0 0; max-width: 30em; font-family: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif; font-weight: 700; font-size: clamp(15px, 2.6vh, 34px); line-height: 1.5; }
+.attract-sub span { display: block; margin-top: 0.6vh; font-weight: 500; color: #6e655b; font-size: 0.72em; }
+.attract-costumes { list-style: none; margin: 4vh 0 0; padding: 0; display: flex; gap: 2.4vw; border-top: 1.5px solid #1a1714; padding-top: 2.4vh; }
+.attract-costumes li { display: flex; flex-direction: column; align-items: center; gap: 0.8vh; }
+.attract-costumes img { height: 20vh; filter: drop-shadow(0 0.8vh 1vh rgb(0 0 0 / 0.18)); }
+.attract-costumes span { font-family: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif; font-weight: 700; font-size: clamp(12px, 2vh, 26px); }
+/* 人がいる間は左上の題字を少し控えめに */
+body.display:not(.nobody) .promo-title { transform: scale(0.86); transform-origin: top left; transition: transform 0.4s ease; }
+@media (prefers-reduced-motion: reduce) { body.display .attract, .promo-wearing { transition: none; animation: none; } }

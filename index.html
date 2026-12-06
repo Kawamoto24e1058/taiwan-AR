@@ -6,6 +6,10 @@
     <meta name="theme-color" content="#f4ede2" />
     <meta name="description" content="スマートフォンのカメラで台湾原住民族の衣装を試着できるWebアプリ / 用手機相機試穿臺灣原住民族服飾" />
     <title>衣装試着 / 服飾試穿</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- モニター用ページの題字に使う（読み込めなくても端末の明朝体で表示される） -->
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&family=Zen+Kaku+Gothic+New:wght@500;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -61,6 +65,17 @@
       <!-- カメラ -->
       <section class="screen camera-screen" data-screen="camera" hidden>
         <h2 class="visually-hidden" tabindex="-1" data-i18n="shoot"></h2>
+        <div class="promo-title" aria-hidden="true">
+          <p class="promo-event">2026 大阪台湾祭り</p>
+          <p class="promo-name">伝統衣装<br />試着体験<span>AR TRY-ON</span></p>
+        </div>
+        <div class="promo-wearing" id="promo-wearing" aria-live="polite" hidden></div>
+        <div class="attract" id="attract" aria-hidden="true">
+          <p class="attract-kicker">AR TRADITIONAL DRESS TRY-ON</p>
+          <p class="attract-title">カメラの前に<br />立ってみて。</p>
+          <p class="attract-sub">台湾原住民族の伝統衣装が、あなたの体に合わせて重なります<span>站到鏡頭前，傳統服飾就會穿到你身上</span></p>
+          <ul class="attract-costumes" id="attract-costumes"></ul>
+        </div>
         <aside class="display-panel display-left" aria-hidden="true">
           <div class="display-head">
           <p class="display-kicker">2026 大阪台湾祭り<span>｜伝統衣装 試着体験</span></p>

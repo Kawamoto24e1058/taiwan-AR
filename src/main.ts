@@ -135,6 +135,31 @@ function setCostumeVisible(visible: boolean): void {
   overlay.classList.toggle('hidden', !visible);
   glCanvas.classList.toggle('hidden', !visible);
   shootBtn.disabled = !visible;
+  // モニター用ページ: 誰も映っていない間は大きな呼び込みを出し、映ったら着ている衣装の名前を出す
+  if (DISPLAY) {
+    document.body.classList.toggle('nobody', !visible);
+    updateWearing(visible);
+  }
+}
+
+let wearingText = '';
+function updateWearing(visible: boolean): void {
+  const el = document.getElementById('promo-wearing');
+  if (!el) return;
+  const names = [...new Set([...tracks].sort((a, b) => a.cx - b.cx).map((t) => t.costume.name.ja))];
+  const text = visible && names.length ? names.join('・') : '';
+  if (text === wearingText) return;
+  wearingText = text;
+  el.hidden = !text;
+  el.replaceChildren();
+  if (!text) return;
+  const label = document.createElement('span');
+  label.className = 'label';
+  label.textContent = 'いま着ているのは';
+  const name = document.createElement('span');
+  name.className = 'name';
+  name.textContent = text;
+  el.append(label, name);
 }
 
 function setHint(key: MsgKey): void {
@@ -437,6 +462,7 @@ function tick(): void {
     lastFaceAt = now;
     renderTracks();
     setCostumeVisible(true);
+    if (DISPLAY) updateWearing(true);
     setHint(photo ? 'photoAdjustOk' : 'alignHint');
   } else if (photo) {
     // 写真で顔が見つからないときは、既定の位置に出して指で合わせてもらう
@@ -762,6 +788,21 @@ function nextCostume(step = 1): void {
   void switchCostume(costumes[(i + step + costumes.length) % costumes.length]);
 }
 
+function renderAttractCostumes(): void {
+  $<HTMLUListElement>('#attract-costumes').replaceChildren(
+    ...costumes.map((c) => {
+      const li = document.createElement('li');
+      const img = document.createElement('img');
+      img.src = `${import.meta.env.BASE_URL}${c.image}`;
+      img.alt = '';
+      const name = document.createElement('span');
+      name.textContent = c.name.ja;
+      li.append(img, name);
+      return li;
+    }),
+  );
+}
+
 function renderDisplayCostumes(): void {
   $<HTMLUListElement>('#display-costumes').replaceChildren(
     ...costumes.map((c) => {
@@ -854,6 +895,8 @@ async function startDisplay(): Promise<void> {
   await loadCostumeData();
   if (!costumes.length) return;
   renderDisplayCostumes();
+  renderAttractCostumes();
+  document.body.classList.add('nobody');
   // 全衣装の部品画像を先読みしておく（切り替えを速くするため）
   costumes.forEach((c) => void loadParts(c).catch(() => undefined));
   await openCamera(costumes[0]);
