@@ -1,6 +1,6 @@
 import { applyTranslations, getLang, setLang, t, type Lang, type MsgKey } from './i18n';
 import { loadCostumes, loadImage, type Costume } from './costumes';
-import { CameraError, isCameraActive, startCamera, stopCamera, type Facing } from './camera';
+import { CameraError, currentCameraId, isCameraActive, listCameras, startCamera, stopCamera, type Facing } from './camera';
 import { canvasToBlob, composeFrame } from './compose';
 import { canShareFile, downloadFile, shareFile, toFile } from './share';
 import { isInAppBrowser, redirectLineToExternal } from './browser';
@@ -97,7 +97,7 @@ function frameSource(): FrameSource | null {
 }
 
 /** 前面カメラだけ鏡のように左右反転する（写真は反転しない） */
-const isMirrored = () => !photo && facing === 'user';
+const isMirrored = () => !photo && (DISPLAY ? displayMirror : facing === 'user');
 
 const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 
@@ -496,7 +496,17 @@ async function openCamera(costume: Costume): Promise<void> {
   setCostumeVisible(!costume.face);
   setHint(costume.face ? 'preparing' : 'alignHint');
   try {
-    await startCamera(video, facing);
+    // モニター用ページで選ばれたカメラが見つからない（外れた）ときは、既定のカメラで起動する
+    const camId = DISPLAY ? await resolveDisplayCamera() : null;
+    await startCamera(video, facing, camId).catch((e) => {
+      if (camId) return startCamera(video, facing);
+      throw e;
+    });
+    // 既定のカメラで起動した後でないとカメラの名前が取れないので、保存したカメラがあればもう一度探して切り替える
+    if (DISPLAY && !camId && displayCameraLabel) {
+      const again = await resolveDisplayCamera();
+      if (again && again !== currentCameraId()) await startCamera(video, facing, again).catch(() => undefined);
+    }
     cameraStatus.hidden = true;
     await costumeReady;
     renderTracks();
@@ -653,6 +663,79 @@ $('#btn-retake').addEventListener('click', () => {
 
 /* ---------- 初期化 ---------- */
 /* ---------- 会場モニター用の表示 ---------- */
+const store = {
+  get: (k: string) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set: (k: string, v: string) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {
+      /* 保存できなくても動作は続ける */
+    }
+  },
+};
+/** モニター用ページで使うカメラ（C キーで選ぶ。次回も同じカメラを使う） */
+let displayCameraId: string | null = store.get('displayCameraId');
+/** モニター用ページの左右反転（M キーで切り替え。既定は鏡のように反転） */
+let displayMirror = store.get('displayMirror') !== 'off';
+
+/** カメラの名前（ID はブラウザの設定によって起動ごとに変わることがあるので、名前でも探せるようにする） */
+let displayCameraLabel: string | null = store.get('displayCameraLabel');
+
+async function useDisplayCamera(cam: MediaDeviceInfo): Promise<void> {
+  displayCameraId = cam.deviceId;
+  displayCameraLabel = cam.label || null;
+  store.set('displayCameraId', cam.deviceId);
+  if (cam.label) store.set('displayCameraLabel', cam.label);
+  if (selected) await openCamera(selected);
+}
+
+/** 保存したカメラの今の ID（ID が変わっていれば名前で探す）。見つからなければ null */
+async function resolveDisplayCamera(): Promise<string | null> {
+  if (!displayCameraId && !displayCameraLabel) return null;
+  const cams = await listCameras().catch(() => []);
+  const hit = cams.find((c) => c.deviceId === displayCameraId) ?? cams.find((c) => !!displayCameraLabel && c.label === displayCameraLabel);
+  if (hit && hit.deviceId !== displayCameraId) {
+    displayCameraId = hit.deviceId;
+    store.set('displayCameraId', hit.deviceId);
+  }
+  return hit?.deviceId ?? null;
+}
+
+/** C キーで開くカメラ選択 */
+async function toggleCameraPicker(): Promise<void> {
+  const panel = $<HTMLDivElement>('#camera-picker');
+  if (!panel.hidden) {
+    panel.hidden = true;
+    return;
+  }
+  const cams = await listCameras();
+  const now = currentCameraId();
+  const list = $<HTMLUListElement>('#camera-picker-list');
+  list.replaceChildren(
+    ...cams.map((c, i) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = `${i + 1}. ${c.label || `カメラ ${i + 1}`}`;
+      btn.setAttribute('aria-pressed', String(c.deviceId === now));
+      btn.addEventListener('click', () => {
+        panel.hidden = true;
+        void useDisplayCamera(c);
+      });
+      li.append(btn);
+      return li;
+    }),
+  );
+  $('#camera-picker-mirror').textContent = `M：左右反転 ${displayMirror ? 'オン' : 'オフ'}`;
+  panel.hidden = false;
+}
+
 let rotateTimer = 0;
 let rotateStartedAt = 0;
 
@@ -727,6 +810,26 @@ async function startDisplay(): Promise<void> {
   document.body.classList.add('display');
   // 1〜9 キーで衣装を選ぶ、←→ で前後の衣装
   window.addEventListener('keydown', (e) => {
+    const picker = $<HTMLDivElement>('#camera-picker');
+    if (e.key === 'c' || e.key === 'C') {
+      void toggleCameraPicker();
+      return;
+    }
+    if (e.key === 'm' || e.key === 'M') {
+      displayMirror = !displayMirror;
+      store.set('displayMirror', displayMirror ? 'on' : 'off');
+      stage.classList.toggle('mirror', isMirrored());
+      tracks = [];
+      $('#camera-picker-mirror').textContent = `M：左右反転 ${displayMirror ? 'オン' : 'オフ'}`;
+      return;
+    }
+    if (e.key === 'Escape') picker.hidden = true;
+    // カメラ選択を開いている間は、数字キーでカメラを選ぶ
+    if (!picker.hidden) {
+      const btn = picker.querySelectorAll<HTMLButtonElement>('button')[Number(e.key) - 1];
+      btn?.click();
+      return;
+    }
     const n = Number(e.key);
     if (n >= 1 && n <= costumes.length) void switchCostume(costumes[n - 1]);
     if (e.key === 'ArrowRight') nextCostume(1);
@@ -740,6 +843,12 @@ async function startDisplay(): Promise<void> {
     idle = window.setTimeout(() => document.body.classList.add('idle'), 3000);
   });
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void keepScreenOn());
+  // 選んだカメラ（iPhone など）が後からつながったら、そのカメラに切り替える
+  navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
+    if (!displayCameraId && !displayCameraLabel) return;
+    const id = await resolveDisplayCamera();
+    if (id && id !== currentCameraId() && selected) void openCamera(selected);
+  });
   void keepScreenOn();
   void initTracker().then((ok) => ok && void initPose());
   await loadCostumeData();

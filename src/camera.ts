@@ -10,7 +10,22 @@ export class CameraError extends Error {
 let stream: MediaStream | null = null;
 
 /** カメラを起動して video 要素に流す（user=前面, environment=背面） */
-export async function startCamera(video: HTMLVideoElement, facing: Facing): Promise<void> {
+/** 使えるカメラの一覧（ラベルはカメラの許可を得た後でないと空になる） */
+export async function listCameras(): Promise<MediaDeviceInfo[]> {
+  if (!navigator.mediaDevices?.enumerateDevices) return [];
+  return (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+}
+
+/** 今使っているカメラの deviceId */
+export function currentCameraId(): string | null {
+  return stream?.getVideoTracks()[0]?.getSettings().deviceId ?? null;
+}
+
+/**
+ * カメラを起動して video 要素に流す（user=前面, environment=背面）。
+ * deviceId を指定するとそのカメラを使う（会場モニターで iPhone の連係カメラや USB カメラを選ぶとき）。
+ */
+export async function startCamera(video: HTMLVideoElement, facing: Facing, deviceId: string | null = null): Promise<void> {
   if (!navigator.mediaDevices?.getUserMedia) {
     // HTTP配信、または一部のアプリ内ブラウザ
     throw new CameraError('unsupported', 'getUserMedia not available');
@@ -19,7 +34,9 @@ export async function startCamera(video: HTMLVideoElement, facing: Facing): Prom
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1920 } },
+      video: deviceId
+        ? { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+        : { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1920 } },
     });
   } catch (e) {
     const name = (e as DOMException)?.name;
